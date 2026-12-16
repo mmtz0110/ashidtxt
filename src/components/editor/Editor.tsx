@@ -2,9 +2,9 @@
 
 import Image from "next/image";
 import Link from "next/link";
-import { useEffect, useRef, useState, type DragEvent } from "react";
+import { useEffect, useRef, useState, type DragEvent, type FormEvent, type MouseEvent as ReactMouseEvent } from "react";
 import { useRouter } from "next/navigation";
-import { ImagePlus, X } from "lucide-react";
+import { Bold, Code2, Heading2, ImagePlus, Italic, Link2, Quote, X } from "lucide-react";
 import { toast } from "sonner";
 import { Avatar } from "@/components/Avatar";
 import { MarkdownRenderer } from "@/components/post/MarkdownRenderer";
@@ -20,6 +20,7 @@ const imageTypes = new Set([
   "image/webp",
   "image/avif",
 ]);
+type SaveState = "clean" | "dirty" | "saving" | "saved" | "error";
 
 export function Editor({
   post,
@@ -30,10 +31,16 @@ export function Editor({
 }) {
   const router = useRouter();
   const fileInputRef = useRef<HTMLInputElement>(null);
+  const inlineImageRef = useRef<HTMLInputElement>(null);
+  const contentRef = useRef<HTMLTextAreaElement>(null);
+  const saveRef = useRef<(status: "draft" | "published", automatic?: boolean) => Promise<void>>(async () => {});
   const [type, setType] = useState<PostType>(post?.type ?? "article");
   const [title, setTitle] = useState(post?.title ?? "");
   const [excerpt, setExcerpt] = useState(post?.excerpt ?? "");
   const [content, setContent] = useState(post?.content ?? "");
+  const [slug, setSlug] = useState(post?.slug ?? "");
+  const [slugEdited, setSlugEdited] = useState(Boolean(post));
+  const [tagInput, setTagInput] = useState((post?.tags ?? []).join(", "));
   const [postId, setPostId] = useState(post?.id ?? "");
   const [bannerUrl, setBannerUrl] = useState(post?.banner_url ?? null);
   const [bannerFile, setBannerFile] = useState<File | null>(null);
@@ -41,12 +48,33 @@ export function Editor({
   const [removeBanner, setRemoveBanner] = useState(false);
   const [editorTab, setEditorTab] = useState<"write" | "preview">("write");
   const [saving, setSaving] = useState(false);
+  const [saveState, setSaveState] = useState<SaveState>(post ? "saved" : "clean");
+  const [lastSavedStatus, setLastSavedStatus] = useState<"draft" | "published">(post?.status ?? "draft");
+  const [publishSettingsOpen, setPublishSettingsOpen] = useState(false);
+
+  function markDirty() {
+    setSaveState("dirty");
+  }
 
   useEffect(() => {
     return () => {
       if (previewUrl) URL.revokeObjectURL(previewUrl);
     };
   }, [previewUrl]);
+
+  useEffect(() => {
+    if (saveState !== "dirty") return;
+    const hasDraftContent = Boolean(content.trim() || title.trim() || excerpt.trim() || bannerFile || postId);
+    if (!hasDraftContent) return;
+    const timer = window.setTimeout(() => {
+      void saveRef.current(post?.status === "published" ? "published" : "draft", true);
+    }, 1600);
+    return () => window.clearTimeout(timer);
+  }, [saveState, content, title, excerpt, type, bannerFile, removeBanner, postId, post?.status, slug, tagInput]);
+
+  useEffect(() => {
+    saveRef.current = savePost;
+  });
 
   function chooseBanner(file?: File) {
     if (!file) return;
@@ -63,6 +91,7 @@ export function Editor({
     setBannerUrl(null);
     setRemoveBanner(false);
     setPreviewUrl(URL.createObjectURL(file));
+    markDirty();
   }
 
   function handleDrop(event: DragEvent<HTMLDivElement>) {
@@ -72,33 +101,98 @@ export function Editor({
 
   function handleFileChange(input: HTMLInputElement) {
     chooseBanner(input.files?.[0]);
+    markDirty();
     input.value = "";
   }
 
-  async function savePost(status: "draft" | "published") {
-    const body = content.trim();
-    if (!body) {
-      toast.error("Isi tulisan belum boleh kosong.");
-      return;
-    }
-    if (type === "article" && !title.trim()) {
-      toast.error("Tambahkan judul untuk Karya.");
-      return;
-    }
+  function insertMarkdown(prefix: string, suffix = prefix, placeholder = "teks") {
+    const textarea = contentRef.current;
+    if (!textarea) return;
+    const start = textarea.selectionStart;
+    const end = textarea.selectionEnd;
+    const selected = content.slice(start, end) || placeholder;
+    const next = `${content.slice(0, start)}${prefix}${selected}${suffix}${content.slice(end)}`;
+    setContent(next);
+    markDirty();
+    requestAnimationFrame(() => {
+      textarea.focus();
+      const selectionStart = start + prefix.length;
+      textarea.setSelectionRange(selectionStart, selectionStart + selected.length);
+    });
+  }
 
+  function insertText(text: string) {
+    const textarea = contentRef.current;
+    if (!textarea) return;
+    const start = textarea.selectionStart;
+    const end = textarea.selectionEnd;
+    setContent(`${content.slice(0, start)}${text}${content.slice(end)}`);
+    markDirty();
+    requestAnimationFrame(() => {
+      textarea.focus();
+      const cursor = start + text.length;
+      textarea.setSelectionRange(cursor, cursor);
+    });
+  }
+
+  async function insertArticleImage(file?: File) {
+    if (!file) return;
+    if (!imageTypes.has(file.type) || file.size > maxBannerBytes) {
+      toast.error("Pilih JPG, PNG, WebP, atau AVIF berukuran maksimal 6 MB.");
+      return;
+    }
     const supabase = createClient();
     if (!supabase) {
       toast.error("Supabase belum terhubung.");
       return;
     }
+    const extensions: Record<string, string> = {
+      "image/jpeg": "jpg",
+      "image/png": "png",
+      "image/webp": "webp",
+      "image/avif": "avif",
+    };
+    const path = `${viewer.id}/inline-${crypto.randomUUID()}.${extensions[file.type]}`;
+    const { data, error } = await supabase.storage.from("posted_image").upload(path, file, {
+      contentType: file.type,
+    });
+    if (error) {
+      toast.error("Gambar artikel belum bisa diunggah.");
+      return;
+    }
+    const imageUrl = supabase.storage.from("posted_image").getPublicUrl(data.path).data.publicUrl;
+    insertText(`![deskripsi gambar](${imageUrl})`);
+  }
+
+  async function savePost(status: "draft" | "published", automatic = false) {
+    const body = content.trim();
+    if (status === "published" && !body) {
+      toast.error("Isi tulisan belum boleh kosong.");
+      setSaveState("error");
+      return;
+    }
+    if (status === "published" && type === "article" && !title.trim()) {
+      toast.error("Tambahkan judul untuk Karya.");
+      setSaveState("error");
+      return;
+    }
+    if (saving) return;
+
+    const supabase = createClient();
+    if (!supabase) {
+      toast.error("Supabase belum terhubung.");
+      setSaveState("error");
+      return;
+    }
 
     setSaving(true);
+    setSaveState("saving");
     const id = postId || crypto.randomUUID();
     const previousBannerUrl = bannerUrl;
     let uploadedBannerPath: string | null = null;
-    let savedBannerUrl = type === "article" && !removeBanner ? bannerUrl : null;
+    let savedBannerUrl = !removeBanner ? bannerUrl : null;
 
-    if (type === "article" && bannerFile) {
+    if (bannerFile) {
       const extensionByType: Record<string, string> = {
         "image/jpeg": "jpg",
         "image/png": "png",
@@ -112,6 +206,7 @@ export function Editor({
 
       if (uploadError) {
         setSaving(false);
+        setSaveState("error");
         toast.error("Banner belum bisa diunggah. Cek bucket dan policy Storage.");
         return;
       }
@@ -123,19 +218,45 @@ export function Editor({
     }
 
     const sourceForSlug = type === "article" ? title : body;
-    const slugBase = slugify(sourceForSlug).slice(0, 72) || "catatan";
-    const slug = `${slugBase}-${id.slice(0, 8)}`;
+    const slugBase = type === "article"
+      ? slugify(slug || title).slice(0, 72) || "catatan"
+      : `${slugify(sourceForSlug).slice(0, 63) || "catatan"}-${id.slice(0, 8)}`;
+    const postSlug = status === "published"
+      ? slugBase
+      : postId
+        ? post?.slug ?? `${slugify(sourceForSlug).slice(0, 72) || "catatan"}-${id.slice(0, 8)}`
+        : `${slugify(sourceForSlug).slice(0, 72) || "catatan"}-${id.slice(0, 8)}`;
+
+    if (status === "published") {
+      const { data: collision, error: slugError } = await supabase
+        .from("posts")
+        .select("id")
+        .eq("slug", postSlug)
+        .neq("id", id)
+        .maybeSingle();
+      if (slugError || collision) {
+        setSaving(false);
+        setSaveState("error");
+        toast.error("Slug sudah digunakan atau belum bisa diperiksa. Pilih slug lain.");
+        return;
+      }
+    }
+
+    const tags = type === "article"
+      ? tagInput.split(",").map((tag) => tag.trim().replace(/^#/, "").toLowerCase()).filter(Boolean).slice(0, 3)
+      : [];
     const postValues = {
       author_id: post?.author_id ?? viewer.id,
       type,
       title: type === "article" ? title.trim() : null,
-      slug,
+      slug: postSlug,
       excerpt:
         type === "article"
-          ? excerpt.trim() || getExcerpt(body)
+          ? excerpt.trim() || getExcerpt(body, 160)
           : null,
       content: body,
       banner_url: savedBannerUrl,
+      tags,
       reading_time_minutes: getReadingTimeMinutes(body),
       status,
       updated_at: new Date().toISOString(),
@@ -151,6 +272,7 @@ export function Editor({
         await supabase.storage.from("posted_image").remove([uploadedBannerPath]);
       }
       toast.error("Tulisan belum tersimpan. Periksa policy tabel posts.");
+      setSaveState("error");
       return;
     }
 
@@ -169,15 +291,31 @@ export function Editor({
     setBannerUrl(savedBannerUrl);
     setBannerFile(null);
     setRemoveBanner(false);
+    setLastSavedStatus(status);
+    setSaveState("saved");
 
     if (status === "published") {
-      router.push(`/post/${slug}`);
+      setPublishSettingsOpen(false);
+      router.push(`/post/${postSlug}`);
       router.refresh();
       return;
     }
 
     router.replace(`/write?edit=${id}`);
-    toast.success("Draft tersimpan");
+    if (!automatic) toast.success("Draft tersimpan");
+  }
+
+  function handlePublish(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    void savePost("published");
+  }
+
+  function handleCancel(event: ReactMouseEvent<HTMLAnchorElement>) {
+    if (saveState === "dirty" || saveState === "saving" || saveState === "error") {
+      if (!window.confirm("Ada perubahan yang belum tersimpan. Keluar dari editor?")) {
+        event.preventDefault();
+      }
+    }
   }
 
   const displayedBanner = previewUrl ?? bannerUrl;
@@ -192,18 +330,29 @@ export function Editor({
         ref={fileInputRef}
         type="file"
       />
+      <input
+        accept="image/jpeg,image/png,image/webp,image/avif"
+        className="sr-only"
+        onChange={(event) => {
+          void insertArticleImage(event.currentTarget.files?.[0]);
+          event.currentTarget.value = "";
+        }}
+        ref={inlineImageRef}
+        type="file"
+      />
       <div className="mb-6 flex flex-wrap items-center justify-between gap-3 border-b border-[var(--line)] pb-4">
         <Link
           className="min-h-11 rounded-full px-3 py-2 text-sm font-medium text-[var(--muted)] hover:bg-black/5 hover:text-[var(--ink)] dark:hover:bg-white/10"
+          onClick={handleCancel}
           href="/"
         >
-          Batal
+          ← Kembali
         </Link>
         <div aria-label="Tipe tulisan" className="flex rounded-full bg-black/[0.05] p-1 dark:bg-white/[0.07]" role="group">
           <button
             aria-pressed={type === "article"}
             className={`min-h-10 rounded-full px-4 text-sm font-semibold ${type === "article" ? "bg-[var(--surface)] text-[var(--ink)] shadow-sm" : "text-[var(--muted)]"}`}
-            onClick={() => setType("article")}
+            onClick={() => { setType("article"); markDirty(); }}
             type="button"
           >
             Karya
@@ -211,12 +360,15 @@ export function Editor({
           <button
             aria-pressed={type === "yapping"}
             className={`min-h-10 rounded-full px-4 text-sm font-semibold ${type === "yapping" ? "bg-[var(--surface)] text-[var(--ink)] shadow-sm" : "text-[var(--muted)]"}`}
-            onClick={() => setType("yapping")}
+            onClick={() => { setType("yapping"); markDirty(); }}
             type="button"
           >
             Yapping
           </button>
         </div>
+        <p aria-live="polite" className="min-h-5 basis-full text-right text-xs text-[var(--muted)] sm:order-2 sm:basis-auto">
+          {saveState === "saving" ? "Menyimpan..." : saveState === "saved" ? lastSavedStatus === "draft" ? "Tersimpan di draft" : "Tersimpan" : saveState === "error" ? "Gagal menyimpan" : saveState === "dirty" ? "Belum disimpan · tersimpan otomatis" : "Belum disimpan"}
+        </p>
         <div className="flex items-center gap-2">
           <button
             className="min-h-11 rounded-full px-3 text-sm font-medium text-[var(--muted)] hover:bg-black/5 hover:text-[var(--ink)] disabled:opacity-50 dark:hover:bg-white/10"
@@ -229,10 +381,10 @@ export function Editor({
           <button
             className="min-h-11 rounded-full bg-[var(--ink)] px-4 text-sm font-semibold text-[var(--page)] transition-transform hover:-translate-y-0.5 active:translate-y-0 disabled:opacity-50"
             disabled={saving}
-            onClick={() => void savePost("published")}
+            onClick={() => setPublishSettingsOpen(true)}
             type="button"
           >
-            {saving ? "Menyimpan..." : "Terbitkan"}
+          Terbitkan
           </button>
         </div>
       </div>
@@ -258,6 +410,7 @@ export function Editor({
                     setPreviewUrl(null);
                     setBannerUrl(null);
                     setRemoveBanner(true);
+                    markDirty();
                   }}
                   type="button"
                 >
@@ -297,7 +450,12 @@ export function Editor({
             <input
               className="w-full border-0 bg-transparent font-serif text-3xl font-semibold leading-tight placeholder:text-[var(--muted)] focus-visible:rounded-sm"
               id="post-title"
-              onChange={(event) => setTitle(event.target.value)}
+              onChange={(event) => {
+                const nextTitle = event.target.value;
+                setTitle(nextTitle);
+                if (!slugEdited) setSlug(slugify(nextTitle));
+                markDirty();
+              }}
               placeholder="Judul tulisan..."
               value={title}
             />
@@ -309,8 +467,9 @@ export function Editor({
             <textarea
               className="w-full resize-y rounded-lg border border-[var(--line)] bg-[var(--surface)] p-3 text-sm leading-6 placeholder:text-[var(--muted)]"
               id="post-excerpt"
-              onChange={(event) => setExcerpt(event.target.value)}
-              placeholder="Ringkasan singkat 1-2 kalimat untuk tampilan feed. Jika kosong, diambil dari paragraf awal."
+              onChange={(event) => { setExcerpt(event.target.value); markDirty(); }}
+              placeholder="Cuplikan singkat untuk tampilan beranda..."
+              maxLength={160}
               rows={2}
               value={excerpt}
             />
@@ -327,11 +486,23 @@ export function Editor({
               autoFocus
               className="min-h-52 w-full resize-y border-0 bg-transparent text-base leading-7 placeholder:text-[var(--muted)] focus-visible:rounded-sm"
               id="yapping-content"
-              onChange={(event) => setContent(event.target.value)}
+              maxLength={500}
+              onChange={(event) => { setContent(event.target.value); markDirty(); }}
               placeholder="Apa yang sedang kamu pikirkan?"
               value={content}
             />
-            <p className="text-right text-xs text-[var(--muted)]">{content.length} karakter</p>
+            <div className="mt-2 flex items-center justify-between gap-3">
+              <button className="grid size-10 place-items-center rounded-full text-[var(--muted)] transition-colors hover:bg-black/5 hover:text-[var(--ink)] dark:hover:bg-white/10" onClick={() => fileInputRef.current?.click()} type="button" aria-label="Lampirkan gambar ke Yapping">
+                <ImagePlus aria-hidden="true" size={18} />
+              </button>
+              <p className={`text-xs ${content.length >= 450 ? "text-[var(--accent)]" : "text-[var(--muted)]"}`}>{content.length}/500 karakter</p>
+            </div>
+            {displayedBanner ? (
+              <div className="relative mt-3 max-w-sm overflow-hidden rounded-xl border border-[var(--line)]">
+                <Image alt="Pratinjau lampiran Yapping" className="max-h-64 w-full object-cover" height={320} src={displayedBanner} unoptimized width={640} />
+                <button aria-label="Hapus lampiran gambar" className="absolute right-2 top-2 grid size-10 place-items-center rounded-full bg-black/70 text-white" onClick={() => { setBannerFile(null); setPreviewUrl(null); setBannerUrl(null); setRemoveBanner(true); markDirty(); }} type="button"><X aria-hidden="true" size={17} /></button>
+              </div>
+            ) : null}
           </div>
         </div>
       )}
@@ -360,12 +531,22 @@ export function Editor({
           </div>
           {editorTab === "write" ? (
             <div>
+              <div aria-label="Bantuan Markdown" className="mb-2 flex flex-wrap items-center gap-1 border-b border-[var(--line)] pb-2">
+                <button aria-label="Tebalkan" className="grid size-10 place-items-center rounded-lg hover:bg-black/5 dark:hover:bg-white/10" onClick={() => insertMarkdown("**", "**")} title="Tebalkan" type="button"><Bold aria-hidden="true" size={17} /></button>
+                <button aria-label="Miringkan" className="grid size-10 place-items-center rounded-lg hover:bg-black/5 dark:hover:bg-white/10" onClick={() => insertMarkdown("*", "*")} title="Miringkan" type="button"><Italic aria-hidden="true" size={17} /></button>
+                <button aria-label="Heading" className="grid size-10 place-items-center rounded-lg hover:bg-black/5 dark:hover:bg-white/10" onClick={() => insertMarkdown("## ", "", "Judul bagian")} title="Heading" type="button"><Heading2 aria-hidden="true" size={17} /></button>
+                <button aria-label="Quote" className="grid size-10 place-items-center rounded-lg hover:bg-black/5 dark:hover:bg-white/10" onClick={() => insertMarkdown("> ", "", "Kutipan")} title="Quote" type="button"><Quote aria-hidden="true" size={17} /></button>
+                <button aria-label="Code block" className="grid size-10 place-items-center rounded-lg hover:bg-black/5 dark:hover:bg-white/10" onClick={() => insertMarkdown("```\n", "\n```", "kode")} title="Code block" type="button"><Code2 aria-hidden="true" size={17} /></button>
+                <button aria-label="Sisipkan tautan" className="grid size-10 place-items-center rounded-lg hover:bg-black/5 dark:hover:bg-white/10" onClick={() => insertMarkdown("[", "](https://)", "teks tautan")} title="Sisipkan tautan" type="button"><Link2 aria-hidden="true" size={17} /></button>
+                <button aria-label="Sisipkan gambar" className="grid size-10 place-items-center rounded-lg hover:bg-black/5 dark:hover:bg-white/10" onClick={() => inlineImageRef.current?.click()} title="Sisipkan gambar dari Supabase Storage" type="button"><ImagePlus aria-hidden="true" size={17} /></button>
+              </div>
               <label className="sr-only" htmlFor="article-content">Isi tulisan dalam Markdown</label>
               <textarea
                 className="min-h-[400px] w-full resize-y rounded-xl border border-[var(--line)] bg-[var(--surface)] p-4 font-mono text-sm leading-7"
                 id="article-content"
-                onChange={(event) => setContent(event.target.value)}
+                onChange={(event) => { setContent(event.target.value); markDirty(); }}
                 placeholder="Mulai menulis..."
+                ref={contentRef}
                 value={content}
               />
             </div>
@@ -375,7 +556,45 @@ export function Editor({
               content={content || "Pratinjau tulisan akan muncul di sini."}
             />
           )}
+          <p className="mt-2 text-right text-xs text-[var(--muted)]">Est. {getReadingTimeMinutes(content)} menit baca</p>
         </section>
+      ) : null}
+
+      {publishSettingsOpen ? (
+        <div className="fixed inset-0 z-[70] grid place-items-center bg-black/50 p-4" onClick={(event) => { if (event.target === event.currentTarget) setPublishSettingsOpen(false); }}>
+          <section aria-labelledby="publish-settings-title" aria-modal="true" className="w-full max-w-lg rounded-2xl border border-[var(--line)] bg-[var(--surface)] p-5 text-[var(--ink)] shadow-xl sm:p-6" role="dialog">
+            <h2 className="font-serif text-2xl font-semibold" id="publish-settings-title">Pengaturan publikasi</h2>
+            <p className="mt-1 text-sm leading-6 text-[var(--muted)]">Periksa alamat dan topik sebelum tulisan tayang.</p>
+            {type === "article" ? (
+              <form className="mt-5 space-y-4" onSubmit={handlePublish}>
+                <div>
+                  <label className="mb-1.5 block text-sm font-medium" htmlFor="post-slug">Custom URL slug</label>
+                  <div className="flex min-h-11 items-center rounded-xl border border-[var(--line)] bg-[var(--page)] px-3 text-sm">
+                    <span className="shrink-0 text-[var(--muted)]">/post/</span>
+                    <input className="min-w-0 flex-1 border-0 bg-transparent px-1 focus:outline-none" id="post-slug" maxLength={72} onChange={(event) => { setSlug(slugify(event.target.value)); setSlugEdited(true); markDirty(); }} required value={slug || slugify(title)} />
+                  </div>
+                </div>
+                <div>
+                  <label className="mb-1.5 block text-sm font-medium" htmlFor="post-tags">Tag / Topik <span className="text-[var(--muted)]">(maks. 3, pisahkan koma)</span></label>
+                  <input className="min-h-11 w-full rounded-xl border border-[var(--line)] bg-[var(--page)] px-3 text-sm" id="post-tags" maxLength={100} onChange={(event) => { setTagInput(event.target.value); markDirty(); }} placeholder="esai, teknologi, catatan" value={tagInput} />
+                  <p className="mt-1 text-xs text-[var(--muted)]">{tagInput.split(",").map((tag) => tag.trim()).filter(Boolean).length}/3 tag</p>
+                </div>
+                <div className="flex justify-end gap-2 pt-2">
+                  <button className="min-h-11 rounded-full px-4 text-sm font-medium hover:bg-black/5 dark:hover:bg-white/10" onClick={() => setPublishSettingsOpen(false)} type="button">Kembali</button>
+                  <button className="min-h-11 rounded-full bg-[var(--ink)] px-4 text-sm font-semibold text-[var(--page)] disabled:opacity-60" disabled={saving || tagInput.split(",").map((tag) => tag.trim()).filter(Boolean).length > 3} type="submit">{saving ? "Menerbitkan..." : "Terbitkan sekarang"}</button>
+                </div>
+              </form>
+            ) : (
+              <div className="mt-5">
+                <p className="rounded-xl bg-[var(--page)] p-4 text-sm leading-6">Yapping akan terbit di alamat yang dibuat otomatis.</p>
+                <div className="mt-4 flex justify-end gap-2">
+                  <button className="min-h-11 rounded-full px-4 text-sm font-medium hover:bg-black/5 dark:hover:bg-white/10" onClick={() => setPublishSettingsOpen(false)} type="button">Kembali</button>
+                  <button className="min-h-11 rounded-full bg-[var(--ink)] px-4 text-sm font-semibold text-[var(--page)] disabled:opacity-60" disabled={saving} onClick={() => void savePost("published")} type="button">{saving ? "Menerbitkan..." : "Terbitkan sekarang"}</button>
+                </div>
+              </div>
+            )}
+          </section>
+        </div>
       ) : null}
     </main>
   );

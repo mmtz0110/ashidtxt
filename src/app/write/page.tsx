@@ -1,6 +1,6 @@
 import { notFound, redirect } from "next/navigation";
 import { Editor } from "@/components/editor/Editor";
-import { hasAdminRole } from "@/lib/access";
+import { hasPublishingRole } from "@/lib/access";
 import { getPostForEditor } from "@/lib/supabase/posts";
 import { getViewer } from "@/lib/supabase/viewer";
 
@@ -13,7 +13,7 @@ export default async function WritePage({
 }) {
   const viewer = await getViewer();
   if (!viewer) redirect("/login?next=%2Fwrite");
-  if (!hasAdminRole(viewer.role)) redirect("/");
+  if (!hasPublishingRole(viewer.role)) redirect("/");
 
   const { edit } = await searchParams;
   const post = edit ? await getPostForEditor(edit) : null;

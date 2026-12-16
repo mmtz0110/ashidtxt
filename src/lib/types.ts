@@ -6,6 +6,8 @@ export interface Profile {
   username: string;
   full_name: string | null;
   avatar_url: string | null;
+  bio: string | null;
+  website_url: string | null;
   role: UserRole;
   created_at: string;
 }
@@ -35,8 +37,38 @@ export interface Post {
   author: Profile | null;
   like_count: number;
   comment_count: number;
+  tags: string[];
   liked_by_viewer: boolean;
   bookmarked_by_viewer: boolean;
+}
+
+export interface AuthorApplication {
+  id: string;
+  user_id: string;
+  message: string;
+  status: "pending" | "approved" | "rejected";
+  created_at: string;
+  reviewed_at: string | null;
+  reviewer_id: string | null;
+  applicant?: Profile | null;
+}
+
+export interface Notification {
+  id: string;
+  user_id: string;
+  application_id: string | null;
+  kind: "author_application" | "author_approved" | "author_rejected";
+  title: string;
+  body: string;
+  created_at: string;
+  read_at: string | null;
+}
+
+export interface CommentActivity {
+  id: string;
+  content: string;
+  created_at: string;
+  post: { slug: string; title: string | null; type: PostType } | null;
 }
 
 export interface Comment {

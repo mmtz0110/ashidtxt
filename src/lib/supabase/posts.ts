@@ -55,7 +55,7 @@ async function hydratePosts(
     await Promise.all([
       supabase
         .from("profiles")
-        .select("id, username, full_name, avatar_url, role, created_at")
+        .select("id, username, full_name, avatar_url, bio, website_url, role, created_at")
         .in("id", authorIds),
       supabase
         .from("post_engagement_counts")
@@ -170,6 +170,48 @@ export async function getPostActions(postId: string, viewerId: string | null) {
   };
 }
 
+export async function getProfilePosts(
+  authorId: string,
+  viewerId: string | null,
+  options: { status: "draft" | "published"; type?: "article" | "yapping" },
+): Promise<Post[]> {
+  const supabase = await createClient();
+  if (!supabase) return [];
+
+  let query = supabase
+    .from("posts")
+    .select("*")
+    .eq("author_id", authorId)
+    .eq("status", options.status)
+    .order("created_at", { ascending: false })
+    .limit(100);
+  if (options.type) query = query.eq("type", options.type);
+
+  const { data, error } = await query;
+  if (error || !data?.length) return [];
+  return (await hydratePosts(data as PostRow[], viewerId)) ?? [];
+}
+
+export async function getPostsByIds(
+  postIds: string[],
+  viewerId: string,
+): Promise<Post[]> {
+  const supabase = await createClient();
+  if (!supabase || postIds.length === 0) return [];
+
+  const { data, error } = await supabase
+    .from("posts")
+    .select("*")
+    .in("id", postIds)
+    .eq("status", "published");
+  if (error || !data?.length) return [];
+
+  const hydrated = await hydratePosts(data as PostRow[], viewerId);
+  if (!hydrated) return [];
+  const byId = new Map(hydrated.map((post) => [post.id, post]));
+  return postIds.map((id) => byId.get(id)).filter((post): post is Post => Boolean(post));
+}
+
 export async function getPostComments(
   postId: string,
   offset = 0,
@@ -191,7 +233,7 @@ export async function getPostComments(
   const userIds = [...new Set(comments.map((comment) => comment.user_id))];
   const { data: profiles } = await supabase
     .from("profiles")
-    .select("id, username, full_name, avatar_url, role, created_at")
+    .select("id, username, full_name, avatar_url, bio, website_url, role, created_at")
     .in("id", userIds);
   const profileMap = new Map(
     ((profiles ?? []) as Profile[]).map((profile) => [profile.id, profile]),

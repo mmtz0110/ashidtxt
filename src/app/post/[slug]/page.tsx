@@ -140,6 +140,11 @@ export default async function PostPage({ params }: PostPageProps) {
             <span aria-hidden="true">·</span>
             <span>{post.reading_time_minutes} menit baca</span>
           </div>
+          {post.tags.length ? (
+            <ul aria-label="Topik tulisan" className="mb-6 flex flex-wrap gap-2">
+              {post.tags.map((tag) => <li className="rounded-full bg-black/[0.05] px-3 py-1 text-xs text-[var(--muted)] dark:bg-white/[0.08]" key={tag}>#{tag}</li>)}
+            </ul>
+          ) : null}
           <MarkdownRenderer
             className="prose prose-neutral max-w-none break-words prose-headings:font-bold prose-a:underline prose-img:rounded-xl prose-pre:border prose-pre:border-neutral-800 prose-pre:bg-[#141414] dark:prose-invert"
             content={post.content}

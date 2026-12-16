@@ -3,13 +3,16 @@ import Image from "next/image";
 interface AvatarProps {
   name: string;
   imageUrl?: string | null;
-  size?: 24 | 32 | 36;
+  size?: 24 | 30 | 32 | 36 | 64 | 72;
 }
 
 const sizeClasses = {
   24: "size-6 text-[9px]",
+  30: "size-[30px] text-[10px]",
   32: "size-8 text-[11px]",
   36: "size-9 text-xs",
+  64: "size-16 text-lg",
+  72: "size-[72px] text-xl",
 };
 
 export function Avatar({ name, imageUrl, size = 32 }: AvatarProps) {

@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { useRouter } from "next/navigation";
+import Image from "next/image";
 import { Avatar } from "@/components/Avatar";
 import { PostActionBar } from "@/components/feed/PostActionBar";
 import { MarkdownRenderer } from "@/components/post/MarkdownRenderer";
@@ -43,6 +44,11 @@ export function YappingCard({
         }}
       >
         <MarkdownRenderer content={post.content} />
+        {post.banner_url ? (
+          <span className="relative mt-3 block aspect-[2/1] overflow-hidden rounded-xl border border-[var(--line)]">
+            <Image alt="Lampiran Yapping" className="object-cover" fill sizes="(max-width: 640px) 100vw, 640px" src={post.banner_url} unoptimized />
+          </span>
+        ) : null}
         <Link
           className="sr-only rounded-sm text-sm font-semibold text-[var(--accent)] focus:not-sr-only focus:inline-flex focus:min-h-11 focus:items-center focus:underline"
           href={`/post/${post.slug}`}

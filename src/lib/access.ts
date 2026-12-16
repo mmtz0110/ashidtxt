@@ -4,6 +4,12 @@ export function hasAdminRole(
   return role === "admin";
 }
 
+export function hasPublishingRole(
+  role: string | null | undefined,
+): role is "admin" | "author" {
+  return role === "admin" || role === "author";
+}
+
 export function safeRedirectPath(value: string | null | undefined): string {
   if (!value) return "/";
 

@@ -16,6 +16,7 @@ import {
 import { toast } from "sonner";
 import { createClient } from "@/lib/supabase/client";
 import { getPostedImagePath } from "@/lib/supabase/storage-path";
+import { hasPublishingRole } from "@/lib/access";
 import type { Post, Viewer } from "@/lib/types";
 
 const reportReasons = [
@@ -244,7 +245,7 @@ export function PostActionBar({
               >
                 <Flag aria-hidden="true" size={16} /> Laporkan tulisan
               </button>
-              {viewer?.role === "admin" ? (
+              {viewer && hasPublishingRole(viewer.role) && (viewer.role === "admin" || post.author_id === viewer.id) ? (
                 <>
                   <div aria-hidden="true" className="my-1 border-t border-[var(--line)]" />
                   <Link

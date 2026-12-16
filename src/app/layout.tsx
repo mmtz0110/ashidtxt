@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import "@fontsource-variable/dm-sans";
 import "@fontsource-variable/newsreader";
 import { SiteHeader } from "@/components/SiteHeader";
+import { getUnreadNotificationCount } from "@/lib/supabase/profile-data";
 import { getViewer } from "@/lib/supabase/viewer";
 import { Toaster } from "sonner";
 import "./globals.css";
@@ -26,6 +27,7 @@ export const metadata: Metadata = {
 
 export default async function RootLayout({ children }: LayoutProps<"/">) {
   const viewer = await getViewer();
+  const unreadCount = viewer ? await getUnreadNotificationCount(viewer.id) : 0;
 
   return (
     <html lang="id">
@@ -33,7 +35,7 @@ export default async function RootLayout({ children }: LayoutProps<"/">) {
         <a className="skip-link" href="#main-content">
           Lewati ke konten
         </a>
-        <SiteHeader viewer={viewer} />
+        <SiteHeader unreadCount={unreadCount} viewer={viewer} />
         {children}
         <Toaster position="top-center" richColors />
       </body>

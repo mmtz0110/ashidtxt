@@ -2,12 +2,20 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
+import { Bell } from "lucide-react";
+import { Avatar } from "@/components/Avatar";
 import { SignOutButton } from "@/components/SignOutButton";
 import { ThemeToggle } from "@/components/ThemeToggle";
-import { hasAdminRole } from "@/lib/access";
+import { hasPublishingRole } from "@/lib/access";
 import type { Viewer } from "@/lib/types";
 
-export function SiteHeader({ viewer }: { viewer: Viewer | null }) {
+export function SiteHeader({
+  viewer,
+  unreadCount = 0,
+}: {
+  viewer: Viewer | null;
+  unreadCount?: number;
+}) {
   const pathname = usePathname();
   if (pathname.startsWith("/post/")) return null;
 
@@ -25,7 +33,31 @@ export function SiteHeader({ viewer }: { viewer: Viewer | null }) {
         </Link>
         <div className="flex items-center gap-2">
           <ThemeToggle />
-          {viewer && hasAdminRole(viewer.role) ? (
+          {viewer ? (
+            <>
+              <Link
+                aria-label={`Profil ${viewer.fullName}`}
+                className="grid size-10 place-items-center rounded-full transition-colors hover:bg-black/5 dark:hover:bg-white/10"
+                href="/profile"
+              >
+                <Avatar imageUrl={viewer.avatarUrl} name={viewer.fullName} size={30} />
+              </Link>
+              <Link
+                aria-label={unreadCount ? `Notifikasi, ${unreadCount} belum dibaca` : "Notifikasi"}
+                className="relative grid min-h-11 min-w-10 place-items-center rounded-full px-2 text-sm font-medium text-[var(--muted)] transition-colors hover:bg-black/5 hover:text-[var(--ink)] dark:hover:bg-white/10 sm:flex"
+                href="/notifications"
+              >
+                <Bell aria-hidden="true" className="sm:hidden" size={18} />
+                <span className="hidden sm:inline">Notifikasi</span>
+                {unreadCount > 0 ? (
+                  <span className="absolute right-0 top-0 rounded-full bg-[var(--accent)] px-1.5 py-0.5 text-[10px] font-bold text-white sm:static sm:ml-1">
+                    {unreadCount > 99 ? "99+" : unreadCount}
+                  </span>
+                ) : null}
+              </Link>
+            </>
+          ) : null}
+          {viewer && hasPublishingRole(viewer.role) ? (
             <Link
               className="rounded-full px-3 py-2 text-sm font-medium text-[var(--muted)] transition-colors hover:bg-black/5 hover:text-[var(--ink)] dark:hover:bg-white/10"
               href="/write"
