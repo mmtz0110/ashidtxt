@@ -5,10 +5,11 @@ import { useRouter } from "next/navigation";
 import { toast } from "sonner";
 import { createClient } from "@/lib/supabase/client";
 
-export function SignOutButton() {
+export function SignOutButton({ onSignOut }: { onSignOut?: () => void }) {
   const router = useRouter();
 
   async function signOut() {
+    onSignOut?.();
     const supabase = createClient();
     if (!supabase) return;
 

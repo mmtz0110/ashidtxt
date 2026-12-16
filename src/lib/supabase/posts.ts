@@ -123,6 +123,44 @@ export async function getPublishedPosts(
     : { posts: [], state: "error", hasMore: false };
 }
 
+export async function getTrendingPosts(viewerId: string | null): Promise<Post[]> {
+  const supabase = await createClient();
+  if (!supabase) return [];
+
+  const since = new Date(Date.now() - 30 * 24 * 60 * 60 * 1000).toISOString();
+  let { data, error } = await supabase
+    .from("posts")
+    .select("*")
+    .eq("status", "published")
+    .gte("created_at", since)
+    .order("created_at", { ascending: false })
+    .limit(60);
+
+  if (error) return [];
+  if (!data?.length) {
+    const fallback = await supabase
+      .from("posts")
+      .select("*")
+      .eq("status", "published")
+      .order("created_at", { ascending: false })
+      .limit(60);
+    data = fallback.data;
+    error = fallback.error;
+  }
+  if (error) return [];
+  const rows = (data ?? []) as PostRow[];
+  const hydrated = await hydratePosts(rows, viewerId);
+  if (!hydrated) return [];
+
+  return hydrated
+    .sort((first, second) => {
+      const firstScore = first.like_count * 2 + first.comment_count * 3;
+      const secondScore = second.like_count * 2 + second.comment_count * 3;
+      return secondScore - firstScore || second.created_at.localeCompare(first.created_at);
+    })
+    .slice(0, 5);
+}
+
 export const getPublishedPost = cache(
   async (slug: string): Promise<PostResult> => {
     const supabase = await createClient();
