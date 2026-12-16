@@ -31,16 +31,17 @@ Website ini dibangun di atas arsitektur web modern agar ringan diakses, cepat sa
 
 ---
 
-## Status Pengembangan & Pembaruan
+## Status Pengembangan & Fokus Pembaruan
 
 Website ini sudah dapat digunakan dan diakses secara publik, namun **masih dalam tahap pengembangan aktif dan akan terus mendapatkan pembaruan secara berkala**.
 
-Beberapa hal yang direncanakan untuk pembaruan selanjutnya meliputi:
-* Penyempurnaan pengalaman membaca dan navigasi profil pengguna.
-* Fitur pencarian tulisan berdasarkan kata kunci dan tag topik.
-* Dukungan komentar berbalas (*nested replies*) serta pengelolaan daftar bacaan tersimpan (*bookmarks*).
-* Penambahan fitur-fitur kecil lainnya seiring bertambahnya tulisan dan kebutuhan di dalamnya.
+Fokus pengembangan saat ini diarahkan sepenuhnya pada **peningkatan antarmuka (UI/UX) untuk kenyamanan membaca maksimal**:
+
+* **Kalibrasi Tipografi & Ritme Baca (Deepshid):** Penyesuaian ukuran huruf, kontras warna teks terhadap latar belakang (*soft dark/light contrast*), jarak antarbaris (*line-height*), dan lebar kolom baca ideal (`60ch–65ch`) agar mata tidak cepat lelah pada esai panjang.
+* **Hierarki Visual Beranda:** Mempertegas perbedaan porsi visual antara kartu **Deepshid** dan **Shidstory** di lini masa sehingga pemindaian judul terasa lebih ringan dan tidak melelahkan saat digulir.
+* **Transisi & Ruang Baca Bebas Gangguan:** Menyempurnakan tampilan halaman baca penuh dengan indikator progres guliran (*reading progress bar*), tombol *auto-hide* pada navigasi saat pembaca sedang menggulir ke bawah, serta penataan ulang area komentar agar tidak mengganggu fokus teks utama.
+* **Responsivitas Layar Seluler:** Optimalisasi *padding*, ukuran sentuh tombol interaksi, serta tampilan gambar *banner* agar tetap proporsional di berbagai ukuran layar ponsel.
 
 ---
 
-Dibuat dan dikelola oleh **Agnaya Mumtazul Wafir** (`@mumz`).
+Dibuat dan dikelola oleh **Agnaya Mumtazul Wafir** (`@mmtz0110`).
