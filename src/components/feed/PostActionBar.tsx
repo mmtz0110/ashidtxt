@@ -175,32 +175,32 @@ export function PostActionBar({
       className={`flex items-center justify-between text-[var(--muted)] ${menuOnly ? "" : "pt-1"}`}
     >
       {menuOnly ? <span /> : (
-        <div className="flex items-center gap-2 sm:gap-5">
+        <div className="flex items-center gap-3 sm:gap-6">
           <button
             aria-label={liked ? "Batal menyukai" : "Sukai tulisan"}
             aria-pressed={liked}
-            className={`-m-1 flex min-h-11 items-center gap-1.5 rounded-full p-2 text-xs transition-colors hover:text-rose-600 active:scale-95 ${liked ? "text-rose-600" : ""}`}
+            className={`-m-1 flex min-h-12 items-center gap-2 rounded-full p-2.5 text-base transition-colors hover:text-rose-600 active:scale-95 ${liked ? "text-rose-600" : ""}`}
             onClick={toggleLike}
             type="button"
           >
-            <Heart aria-hidden="true" fill={liked ? "currentColor" : "none"} size={18} />
+            <Heart aria-hidden="true" fill={liked ? "currentColor" : "none"} size={27} />
             <span>{likeCount}</span>
           </button>
           <Link
             aria-label={`${post.comment_count} komentar`}
-            className="-m-1 flex min-h-11 items-center gap-1.5 rounded-full p-2 text-xs transition-colors hover:text-blue-600 dark:hover:text-blue-400 active:scale-95"
+            className="-m-1 flex min-h-12 items-center gap-2 rounded-full p-2.5 text-base transition-colors hover:text-blue-600 dark:hover:text-blue-400 active:scale-95"
             href={`/post/${post.slug}#comments`}
           >
-            <MessageCircle aria-hidden="true" size={18} />
+            <MessageCircle aria-hidden="true" size={27} />
             <span>{post.comment_count}</span>
           </Link>
           <button
             aria-label="Salin tautan"
-            className="-m-1 grid size-11 place-items-center rounded-full transition-colors hover:text-[var(--ink)] active:scale-95"
+            className="-m-1 grid size-12 place-items-center rounded-full transition-colors hover:text-[var(--ink)] active:scale-95"
             onClick={copyLink}
             type="button"
           >
-            <Link2 aria-hidden="true" size={18} />
+            <Link2 aria-hidden="true" size={27} />
           </button>
         </div>
       )}
@@ -209,20 +209,20 @@ export function PostActionBar({
           <button
             aria-label={bookmarked ? "Hapus dari simpanan" : "Simpan tulisan"}
             aria-pressed={bookmarked}
-            className="-m-1 grid size-11 place-items-center rounded-full transition-colors hover:text-[var(--ink)] active:scale-95"
+            className="-m-1 grid size-12 place-items-center rounded-full transition-colors hover:text-[var(--ink)] active:scale-95"
             onClick={toggleBookmark}
             type="button"
           >
-            <Bookmark aria-hidden="true" fill={bookmarked ? "currentColor" : "none"} size={18} />
+            <Bookmark aria-hidden="true" fill={bookmarked ? "currentColor" : "none"} size={27} />
           </button>
         ) : null}
         {showMenu ? (
           <details className="relative" ref={menuRef}>
             <summary
               aria-label="Menu tulisan"
-              className="-m-1 grid size-11 list-none place-items-center rounded-full transition-colors hover:bg-black/5 hover:text-[var(--ink)] active:scale-95 dark:hover:bg-white/10 [&::-webkit-details-marker]:hidden"
+              className="-m-1 grid size-12 list-none place-items-center rounded-full transition-colors hover:bg-black/5 hover:text-[var(--ink)] active:scale-95 dark:hover:bg-white/10 [&::-webkit-details-marker]:hidden"
             >
-              <MoreHorizontal aria-hidden="true" size={20} />
+              <MoreHorizontal aria-hidden="true" size={30} />
             </summary>
             <div className="absolute right-0 top-full z-40 mt-1 w-44 rounded-xl border border-[var(--line)] bg-[var(--surface)] p-1 text-sm text-[var(--ink)] shadow-lg">
               <button

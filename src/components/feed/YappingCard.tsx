@@ -23,11 +23,17 @@ export function YappingCard({
     <article className="px-4 py-4 transition-colors hover:bg-black/[0.02] dark:hover:bg-white/[0.02]">
       <div className="mb-3 flex items-center justify-between gap-3">
         <div className="flex min-w-0 items-center gap-2">
-          <Avatar imageUrl={post.author?.avatar_url} name={authorName} size={24} />
-          <span className="truncate text-sm font-semibold">{authorName}</span>
+          {post.author?.username ? (
+            <Link className="flex min-w-0 items-center gap-3 rounded-full hover:text-[var(--accent)]" href={`/profile/${post.author.username}`}>
+              <Avatar imageUrl={post.author.avatar_url} name={authorName} size={36} />
+              <span className="truncate text-base font-semibold">{authorName}</span>
+            </Link>
+          ) : (
+            <><Avatar imageUrl={post.author?.avatar_url} name={authorName} size={36} /><span className="truncate text-base font-semibold">{authorName}</span></>
+          )}
           <span aria-hidden="true" className="text-[var(--muted)]">·</span>
           <time
-            className="shrink-0 text-xs text-[var(--muted)]"
+            className="shrink-0 text-sm text-[var(--muted)]"
             dateTime={post.created_at}
             title={new Date(post.created_at).toLocaleString("id-ID")}
           >
@@ -37,7 +43,7 @@ export function YappingCard({
         <PostActionBar post={post} viewer={viewer} menuOnly />
       </div>
       <div
-        className="group cursor-pointer rounded-sm text-[15px] leading-7 text-[var(--ink)]"
+        className="group cursor-pointer rounded-sm text-lg leading-8 text-[var(--ink)]"
         onClick={(event) => {
           if ((event.target as HTMLElement).closest("a, button")) return;
           router.push(`/post/${post.slug}`);
@@ -46,7 +52,7 @@ export function YappingCard({
         <MarkdownRenderer content={post.content} />
         {post.banner_url ? (
           <span className="relative mt-3 block aspect-[2/1] overflow-hidden rounded-xl border border-[var(--line)]">
-            <Image alt="Lampiran Yapping" className="object-cover" fill sizes="(max-width: 640px) 100vw, 640px" src={post.banner_url} unoptimized />
+          <Image alt="Lampiran Shidstory" className="object-cover" fill sizes="(max-width: 640px) 100vw, 640px" src={post.banner_url} unoptimized />
           </span>
         ) : null}
         <Link

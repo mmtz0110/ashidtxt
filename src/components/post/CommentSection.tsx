@@ -90,16 +90,16 @@ export function CommentSection({
 
   return (
     <section className="mt-12 scroll-mt-20" id="comments">
-      <h2 className="mb-4 text-lg font-bold">Komentar ({visibleCount})</h2>
+      <h2 className="mb-4 text-2xl font-bold">Komentar ({visibleCount})</h2>
       {viewer ? (
         <form className="flex gap-3" onSubmit={submitComment}>
-          <Avatar imageUrl={viewer.avatarUrl} name={viewer.fullName} size={32} />
+          <Avatar imageUrl={viewer.avatarUrl} name={viewer.fullName} size={48} />
           <div className="min-w-0 flex-1">
             <label className="sr-only" htmlFor="comment-content">
               Tulis komentar
             </label>
             <textarea
-              className="min-h-24 w-full resize-y rounded-xl border border-[var(--line)] bg-[var(--surface)] p-3 text-sm leading-6 placeholder:text-[var(--muted)] focus-visible:border-[var(--accent)]"
+              className="min-h-28 w-full resize-y rounded-xl border border-[var(--line)] bg-[var(--surface)] p-4 text-base leading-7 placeholder:text-[var(--muted)] focus-visible:border-[var(--accent)]"
               id="comment-content"
               maxLength={3000}
               onChange={(event) => setContent(event.target.value)}
@@ -145,22 +145,22 @@ export function CommentSection({
               comment.author?.full_name ?? comment.author?.username ?? "Pembaca";
             return (
               <article className="flex gap-3 py-4" key={comment.id}>
-                <Avatar
-                  imageUrl={comment.author?.avatar_url}
-                  name={name}
-                  size={32}
-                />
+                {comment.author?.username ? (
+                  <Link aria-label={`Profil ${name}`} className="self-start rounded-full" href={`/profile/${comment.author.username}`}>
+                    <Avatar imageUrl={comment.author.avatar_url} name={name} size={48} />
+                  </Link>
+                ) : <Avatar imageUrl={comment.author?.avatar_url} name={name} size={48} />}
                 <div className="min-w-0 flex-1">
                   <div className="flex flex-wrap items-baseline gap-x-2 gap-y-1">
-                    <span className="text-sm font-semibold">{name}</span>
+                    {comment.author?.username ? <Link className="text-base font-semibold hover:text-[var(--accent)]" href={`/profile/${comment.author.username}`}>{name}</Link> : <span className="text-base font-semibold">{name}</span>}
                     <time
-                      className="text-xs text-[var(--muted)]"
+                      className="text-sm text-[var(--muted)]"
                       dateTime={comment.created_at}
                     >
                       {formatRelativeTime(comment.created_at)}
                     </time>
                   </div>
-                  <p className="mt-1 whitespace-pre-wrap break-words text-sm leading-6">
+                  <p className="mt-1 whitespace-pre-wrap break-words text-base leading-7">
                     {comment.content}
                   </p>
                 </div>

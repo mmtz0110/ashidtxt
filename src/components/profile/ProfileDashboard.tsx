@@ -46,8 +46,8 @@ export function ProfileDashboard({
   const authorMode = hasPublishingRole(profile.role);
   const tabs: { id: ProfileTab; label: string; visible: boolean }[] = authorMode
     ? [
-        { id: "articles", label: "Karya", visible: true },
-        { id: "yappings", label: "Yapping", visible: true },
+        { id: "articles", label: "Deepshid", visible: true },
+        { id: "yappings", label: "Shidstory", visible: true },
         { id: "bookmarks", label: "Tersimpan", visible: isOwner },
         { id: "drafts", label: "Draft", visible: isOwner },
       ]
@@ -122,8 +122,8 @@ export function ProfileDashboard({
             ))}
           </div>
           <section aria-labelledby={`profile-tab-${activeTab}`} className="divide-y divide-[var(--line)]" role="tabpanel" tabIndex={0}>
-            {activeTab === "articles" ? <PostList posts={articles} viewer={viewer} empty="Belum ada Karya terbit." /> : null}
-            {activeTab === "yappings" ? <PostList posts={yappings} viewer={viewer} empty="Belum ada Yapping terbit." /> : null}
+            {activeTab === "articles" ? <PostList posts={articles} viewer={viewer} empty="Belum ada Deepshid terbit." /> : null}
+            {activeTab === "yappings" ? <PostList posts={yappings} viewer={viewer} empty="Belum ada Shidstory terbit." /> : null}
             {activeTab === "bookmarks" ? <PostList posts={bookmarks} viewer={viewer} empty="Belum ada bacaan tersimpan." /> : null}
             {activeTab === "likes" ? <PostList posts={likes} viewer={viewer} empty="Belum ada tulisan yang disukai." /> : null}
             {activeTab === "drafts" ? <DraftList posts={drafts} /> : null}
@@ -152,7 +152,7 @@ function DraftList({ posts }: { posts: Post[] }) {
   if (!posts.length) return <p className="px-4 py-10 text-center text-sm text-[var(--muted)]">Belum ada draft.</p>;
   return posts.map((post) => (
     <article className="px-4 py-5" key={post.id}>
-      <p className="text-xs font-medium text-[var(--muted)]">Draft · {post.type === "article" ? "Karya" : "Yapping"}</p>
+      <p className="text-xs font-medium text-[var(--muted)]">Draft · {post.type === "article" ? "Deepshid" : "Shidstory"}</p>
       <h2 className="mt-1 font-serif text-xl font-semibold">{(post.title ?? post.content.slice(0, 100)) || "Draft tanpa isi"}</h2>
       <p className="mt-1 line-clamp-2 text-sm text-[var(--muted)]">{post.excerpt ?? post.content}</p>
       <Link className="mt-3 inline-flex min-h-11 items-center gap-1.5 text-sm font-semibold text-[var(--accent)]" href={`/write?edit=${post.id}`}>
@@ -170,7 +170,7 @@ function CommentList({ comments }: { comments: CommentActivity[] }) {
       <article className="px-4 py-4" key={comment.id}>
         <p className="whitespace-pre-wrap break-words text-sm leading-6">{comment.content}</p>
         <Link className="mt-2 inline-flex min-h-10 items-center gap-2 text-sm font-medium text-[var(--accent)] underline underline-offset-4" href={`/post/${comment.post.slug}#comments`}>
-          {comment.post.title ?? "Buka Yapping"}
+          {comment.post.title ?? "Buka Shidstory"}
           <span className="text-xs text-[var(--muted)]">· {formatRelativeTime(comment.created_at)}</span>
         </Link>
       </article>

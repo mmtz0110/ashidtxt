@@ -35,23 +35,26 @@ export function SiteHeader({
           ashidtxt
         </Link>
         <div className="flex items-center gap-2">
-          <div className="hidden items-center gap-2 md:flex">
-            <Link className="rounded-full px-3 py-2 text-sm font-medium text-[var(--muted)] hover:bg-black/5 hover:text-[var(--ink)] dark:hover:bg-white/10" href="/">Beranda</Link>
-            {viewer && hasPublishingRole(viewer.role) ? <Link className="rounded-full px-3 py-2 text-sm font-medium text-[var(--muted)] hover:bg-black/5 hover:text-[var(--ink)] dark:hover:bg-white/10" href="/write">Tulis</Link> : null}
+          <div className="hidden items-center gap-1 md:flex">
             {viewer ? (
               <>
-                <Link className="relative inline-flex min-h-11 items-center gap-1.5 rounded-full px-3 text-sm font-medium text-[var(--muted)] hover:bg-black/5 hover:text-[var(--ink)] dark:hover:bg-white/10" href="/notifications">
-                  <Bell aria-hidden="true" size={16} /> Notifikasi
-                  {unreadCount > 0 ? <span className="rounded-full bg-[var(--accent)] px-1.5 py-0.5 text-[10px] font-bold text-white">{unreadCount > 99 ? "99+" : unreadCount}</span> : null}
+                <Link aria-label={unreadCount ? `Notifikasi, ${unreadCount} belum dibaca` : "Notifikasi"} className="relative grid size-11 place-items-center rounded-full text-[var(--muted)] hover:bg-black/5 hover:text-[var(--ink)] dark:hover:bg-white/10" href="/notifications">
+                  <Bell aria-hidden="true" size={21} />
+                  {unreadCount > 0 ? <span className="absolute right-0 top-0 min-w-5 rounded-full bg-[var(--accent)] px-1 py-0.5 text-center text-[10px] font-bold text-white">{unreadCount > 99 ? "99+" : unreadCount}</span> : null}
                 </Link>
-                <Link aria-label={`Profil ${viewer.fullName}`} className="grid size-10 place-items-center rounded-full hover:bg-black/5 dark:hover:bg-white/10" href="/profile">
-                  <Avatar imageUrl={viewer.avatarUrl} name={viewer.fullName} size={30} />
+                <Link aria-label={`Profil ${viewer.fullName}`} className="grid size-11 place-items-center rounded-full hover:bg-black/5 dark:hover:bg-white/10" href="/profile">
+                  <Avatar imageUrl={viewer.avatarUrl} name={viewer.fullName} size={36} />
                 </Link>
+                <ThemeToggle />
                 <SignOutButton />
               </>
-            ) : <Link className="min-h-11 rounded-full bg-[var(--ink)] px-4 py-3 text-sm font-semibold text-[var(--page)]" href="/login">Masuk</Link>}
+            ) : (
+              <>
+                <ThemeToggle />
+                <Link className="min-h-11 rounded-full bg-[var(--ink)] px-4 py-3 text-sm font-semibold text-[var(--page)]" href="/login">Masuk</Link>
+              </>
+            )}
           </div>
-          <div className="hidden md:block"><ThemeToggle /></div>
           <button
             aria-controls="mobile-navigation"
             aria-expanded={menuOpen}
@@ -70,8 +73,8 @@ export function SiteHeader({
             <Link className="flex min-h-12 items-center rounded-lg px-3 text-sm font-medium hover:bg-black/5 dark:hover:bg-white/10" href="/" onClick={() => setMenuOpen(false)}>Beranda</Link>
             {viewer ? (
               <>
+                <Link aria-label={unreadCount ? `Notifikasi, ${unreadCount} belum dibaca` : "Notifikasi"} className="flex min-h-12 items-center justify-between rounded-lg px-3 text-sm font-medium hover:bg-black/5 dark:hover:bg-white/10" href="/notifications" onClick={() => setMenuOpen(false)}><Bell aria-hidden="true" size={21} />{unreadCount > 0 ? <span className="rounded-full bg-[var(--accent)] px-2 py-0.5 text-xs font-bold text-white">{unreadCount > 99 ? "99+" : unreadCount}</span> : null}</Link>
                 <Link className="flex min-h-12 items-center gap-3 rounded-lg px-3 text-sm font-medium hover:bg-black/5 dark:hover:bg-white/10" href="/profile" onClick={() => setMenuOpen(false)}><Avatar imageUrl={viewer.avatarUrl} name={viewer.fullName} size={30} /> Profil</Link>
-                <Link className="flex min-h-12 items-center justify-between rounded-lg px-3 text-sm font-medium hover:bg-black/5 dark:hover:bg-white/10" href="/notifications" onClick={() => setMenuOpen(false)}><span className="flex items-center gap-3"><Bell aria-hidden="true" size={18} /></span>{unreadCount > 0 ? <span className="rounded-full bg-[var(--accent)] px-2 py-0.5 text-xs font-bold text-white">{unreadCount > 99 ? "99+" : unreadCount}</span> : null}</Link>
                 {hasPublishingRole(viewer.role) ? <Link className="flex min-h-12 items-center rounded-lg px-3 text-sm font-medium hover:bg-black/5 dark:hover:bg-white/10" href="/write" onClick={() => setMenuOpen(false)}>Tulis</Link> : null}
                 <div className="flex min-h-12 items-center justify-between rounded-lg px-3"><span className="text-sm font-medium">Tema</span><ThemeToggle /></div>
                 <div className="px-3 py-2"><SignOutButton onSignOut={() => setMenuOpen(false)} /></div>

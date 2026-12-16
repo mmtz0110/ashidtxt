@@ -30,7 +30,7 @@ export async function generateMetadata({
   const { post } = await getPublishedPost(slug);
   if (!post) return { title: "Tulisan tidak ditemukan" };
 
-  const title = post.title ?? "Yapping";
+  const title = post.title ?? "Shidstory";
   const description = post.excerpt || getExcerpt(post.content);
   const image = post.banner_url ? [{ url: post.banner_url, width: 1200, height: 600, alt: title }] : undefined;
 
@@ -128,17 +128,21 @@ export default async function PostPage({ params }: PostPageProps) {
             </div>
           ) : null}
           {post.type === "yapping" ? (
-            <p className="mb-3 text-xs font-mono text-[var(--muted)]">yapping</p>
+            <p className="mb-3 text-sm font-mono text-[var(--muted)]">Shidstory</p>
           ) : null}
           <h1 className="mb-4 font-serif text-3xl font-extrabold leading-[1.2] sm:text-4xl">
             {post.title ?? "Catatan"}
           </h1>
           <div className="mb-8 flex flex-wrap items-center gap-x-3 gap-y-3 border-b border-[var(--line)] pb-6 text-sm text-[var(--muted)]">
-            <Avatar imageUrl={post.author?.avatar_url} name={authorName} size={36} />
-            <span className="font-medium text-[var(--ink)]">{authorName}</span>
-            <time dateTime={post.created_at}>{publishedDate}</time>
+            {post.author?.username ? (
+              <Link aria-label={`Profil ${authorName}`} className="rounded-full" href={`/profile/${post.author.username}`}>
+                <Avatar imageUrl={post.author.avatar_url} name={authorName} size={54} />
+              </Link>
+            ) : <Avatar imageUrl={post.author?.avatar_url} name={authorName} size={54} />}
+            {post.author?.username ? <Link className="text-lg font-semibold text-[var(--ink)] hover:text-[var(--accent)]" href={`/profile/${post.author.username}`}>{authorName}</Link> : <span className="text-lg font-semibold text-[var(--ink)]">{authorName}</span>}
+            <time className="text-base" dateTime={post.created_at}>{publishedDate}</time>
             <span aria-hidden="true">·</span>
-            <span>{post.reading_time_minutes} menit baca</span>
+            <span className="text-base">{post.reading_time_minutes} menit baca</span>
           </div>
           {post.tags.length ? (
             <ul aria-label="Topik tulisan" className="mb-6 flex flex-wrap gap-2">

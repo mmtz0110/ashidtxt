@@ -172,7 +172,7 @@ export function Editor({
       return;
     }
     if (status === "published" && type === "article" && !title.trim()) {
-      toast.error("Tambahkan judul untuk Karya.");
+      toast.error("Tambahkan judul untuk Deepshid.");
       setSaveState("error");
       return;
     }
@@ -355,7 +355,7 @@ export function Editor({
             onClick={() => { setType("article"); markDirty(); }}
             type="button"
           >
-            Karya
+            Deepshid
           </button>
           <button
             aria-pressed={type === "yapping"}
@@ -363,7 +363,7 @@ export function Editor({
             onClick={() => { setType("yapping"); markDirty(); }}
             type="button"
           >
-            Yapping
+            Shidstory
           </button>
         </div>
         <p aria-live="polite" className="min-h-5 basis-full text-right text-xs text-[var(--muted)] sm:order-2 sm:basis-auto">
@@ -492,14 +492,14 @@ export function Editor({
               value={content}
             />
             <div className="mt-2 flex items-center justify-between gap-3">
-              <button className="grid size-10 place-items-center rounded-full text-[var(--muted)] transition-colors hover:bg-black/5 hover:text-[var(--ink)] dark:hover:bg-white/10" onClick={() => fileInputRef.current?.click()} type="button" aria-label="Lampirkan gambar ke Yapping">
+            <button className="grid size-10 place-items-center rounded-full text-[var(--muted)] transition-colors hover:bg-black/5 hover:text-[var(--ink)] dark:hover:bg-white/10" onClick={() => fileInputRef.current?.click()} type="button" aria-label="Lampirkan gambar ke Shidstory">
                 <ImagePlus aria-hidden="true" size={18} />
               </button>
               <p className={`text-xs ${content.length >= 450 ? "text-[var(--accent)]" : "text-[var(--muted)]"}`}>{content.length}/500 karakter</p>
             </div>
             {displayedBanner ? (
               <div className="relative mt-3 max-w-sm overflow-hidden rounded-xl border border-[var(--line)]">
-                <Image alt="Pratinjau lampiran Yapping" className="max-h-64 w-full object-cover" height={320} src={displayedBanner} unoptimized width={640} />
+                <Image alt="Pratinjau lampiran Shidstory" className="max-h-64 w-full object-cover" height={320} src={displayedBanner} unoptimized width={640} />
                 <button aria-label="Hapus lampiran gambar" className="absolute right-2 top-2 grid size-10 place-items-center rounded-full bg-black/70 text-white" onClick={() => { setBannerFile(null); setPreviewUrl(null); setBannerUrl(null); setRemoveBanner(true); markDirty(); }} type="button"><X aria-hidden="true" size={17} /></button>
               </div>
             ) : null}
@@ -586,7 +586,7 @@ export function Editor({
               </form>
             ) : (
               <div className="mt-5">
-                <p className="rounded-xl bg-[var(--page)] p-4 text-sm leading-6">Yapping akan terbit di alamat yang dibuat otomatis.</p>
+                <p className="rounded-xl bg-[var(--page)] p-4 text-sm leading-6">Shidstory akan terbit di alamat yang dibuat otomatis.</p>
                 <div className="mt-4 flex justify-end gap-2">
                   <button className="min-h-11 rounded-full px-4 text-sm font-medium hover:bg-black/5 dark:hover:bg-white/10" onClick={() => setPublishSettingsOpen(false)} type="button">Kembali</button>
                   <button className="min-h-11 rounded-full bg-[var(--ink)] px-4 text-sm font-semibold text-[var(--page)] disabled:opacity-60" disabled={saving} onClick={() => void savePost("published")} type="button">{saving ? "Menerbitkan..." : "Terbitkan sekarang"}</button>

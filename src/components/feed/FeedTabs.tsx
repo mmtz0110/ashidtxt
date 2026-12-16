@@ -11,8 +11,8 @@ type FeedFilter = "all" | "article" | "yapping";
 
 const tabs: { value: FeedFilter; label: string }[] = [
   { value: "all", label: "Semua" },
-  { value: "article", label: "Karya" },
-  { value: "yapping", label: "Yapping" },
+  { value: "article", label: "Deepshid" },
+  { value: "yapping", label: "Shidstory" },
 ];
 
 export function FeedTabs({
@@ -103,7 +103,7 @@ export function FeedTabs({
           <div className="px-4 py-12 text-center">
             <h2 className="font-serif text-xl font-semibold">Belum ada tulisan</h2>
             <p className="mt-2 text-sm text-[var(--muted)]">
-              Karya dan catatan yang terbit akan muncul di sini.
+              Deepshid dan Shidstory yang terbit akan muncul di sini.
             </p>
           </div>
         ) : filteredPosts.length === 0 ? (

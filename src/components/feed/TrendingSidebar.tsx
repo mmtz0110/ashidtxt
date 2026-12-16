@@ -17,7 +17,7 @@ export function TrendingSidebar({ posts }: { posts: Post[] }) {
           <Flame aria-hidden="true" className="text-[var(--accent)]" size={18} />
           <h2 className="font-serif text-xl font-semibold">Sedang ramai</h2>
         </div>
-        <p className="mt-1 text-xs text-[var(--muted)]">Karya dan catatan yang banyak dibaca dan dibicarakan.</p>
+        <p className="mt-1 text-xs text-[var(--muted)]">Deepshid dan Shidstory yang banyak dibaca dan dibicarakan.</p>
         {posts.length ? (
           <ol className="mt-3 divide-y divide-[var(--line)]">
             {posts.map((post, index) => (

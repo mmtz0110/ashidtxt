@@ -18,11 +18,17 @@ export function ArticleCard({
     <article className="px-4 py-5 transition-colors hover:bg-black/[0.025] dark:hover:bg-white/[0.025]">
       <div className="mb-2.5 flex items-center justify-between gap-3">
         <div className="flex min-w-0 items-center gap-2">
-          <Avatar imageUrl={post.author?.avatar_url} name={authorName} size={24} />
-          <span className="truncate text-sm font-semibold">{authorName}</span>
+          {post.author?.username ? (
+            <Link className="flex min-w-0 items-center gap-3 rounded-full hover:text-[var(--accent)]" href={`/profile/${post.author.username}`}>
+              <Avatar imageUrl={post.author.avatar_url} name={authorName} size={36} />
+              <span className="truncate text-base font-semibold">{authorName}</span>
+            </Link>
+          ) : (
+            <><Avatar imageUrl={post.author?.avatar_url} name={authorName} size={36} /><span className="truncate text-base font-semibold">{authorName}</span></>
+          )}
           <span aria-hidden="true" className="text-[var(--muted)]">·</span>
           <time
-            className="shrink-0 text-xs text-[var(--muted)]"
+            className="shrink-0 text-sm text-[var(--muted)]"
             dateTime={post.created_at}
             title={new Date(post.created_at).toLocaleString("id-ID")}
           >
@@ -30,17 +36,17 @@ export function ArticleCard({
           </time>
         </div>
         <div className="flex shrink-0 items-center gap-1">
-          <span className="rounded-full bg-black/[0.05] px-2 py-0.5 text-[11px] text-[var(--muted)] dark:bg-white/[0.08]">
+          <span className="rounded-full bg-black/[0.05] px-2.5 py-1 text-xs text-[var(--muted)] dark:bg-white/[0.08]">
             {post.reading_time_minutes} mnt baca
           </span>
           <PostActionBar post={post} viewer={viewer} menuOnly />
         </div>
       </div>
       <Link className="group block" href={`/post/${post.slug}`}>
-        <h2 className="mb-1.5 font-serif text-[1.4rem] font-semibold leading-snug text-[var(--ink)] group-hover:underline group-hover:decoration-1 group-hover:underline-offset-4">
+        <h2 className="mb-1.5 font-serif text-2xl font-semibold leading-snug text-[var(--ink)] group-hover:underline group-hover:decoration-1 group-hover:underline-offset-4">
           {post.title || "Tanpa judul"}
         </h2>
-        <p className="mb-3.5 line-clamp-3 text-sm leading-6 text-[var(--muted)]">
+        <p className="mb-3.5 line-clamp-3 text-base leading-7 text-[var(--muted)]">
           {post.excerpt || getExcerpt(post.content)}
         </p>
         {post.banner_url ? (
