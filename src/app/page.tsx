@@ -23,7 +23,14 @@ async function FeedContent() {
   const viewer = await getViewer();
   const result = await getPublishedPosts(viewer?.id ?? null);
 
-  return <FeedTabs posts={result.posts} state={result.state} viewer={viewer} />;
+  return (
+    <FeedTabs
+      hasMore={result.hasMore}
+      posts={result.posts}
+      state={result.state}
+      viewer={viewer}
+    />
+  );
 }
 
 export default function HomePage() {

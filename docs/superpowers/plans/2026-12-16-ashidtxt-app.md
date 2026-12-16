@@ -30,7 +30,9 @@
 
 ## Design Direction
 
-An editorial, text-first reading stream based on the provided Threads/X feed anatomy. Use a crisp light canvas, ink typography, a restrained coral accent, and system dark mode. Use the site name as a text wordmark and initials for missing avatars; no generated brand or people imagery.
+Reading this as: a text-first writing/community feed for readers and one admin, in an editorial style, dial ENERGY 1 / RHYTHM 2 / MOTION 1.
+
+Use a crisp light canvas and ink typography for long reading sessions; Newsreader gives titles an editorial voice while DM Sans keeps controls compact. Coral marks the one key interaction accent. A narrow central column follows the requested reading width, while light/dark mode stays user-controlled. Use the site name as a text wordmark and initials for missing avatars; no generated brand or people imagery.
 
 ## Approaches
 

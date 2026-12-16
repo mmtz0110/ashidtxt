@@ -10,11 +10,10 @@ export default async function LoginPage({
 }: {
   searchParams: Promise<{ error?: string; next?: string }>;
 }) {
-  const viewer = await getViewer();
-  if (viewer) redirect("/");
-
   const { error, next } = await searchParams;
   const nextPath = safeRedirectPath(next);
+  const viewer = await getViewer();
+  if (viewer) redirect(nextPath);
 
   return (
     <main

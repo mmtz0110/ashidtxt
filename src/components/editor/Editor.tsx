@@ -10,6 +10,7 @@ import { Avatar } from "@/components/Avatar";
 import { MarkdownRenderer } from "@/components/post/MarkdownRenderer";
 import { getExcerpt, getReadingTimeMinutes, slugify } from "@/lib/posts";
 import { createClient } from "@/lib/supabase/client";
+import { getPostedImagePath } from "@/lib/supabase/storage-path";
 import type { Post, PostType, Viewer } from "@/lib/types";
 
 const maxBannerBytes = 6 * 1024 * 1024;
@@ -93,6 +94,8 @@ export function Editor({
 
     setSaving(true);
     const id = postId || crypto.randomUUID();
+    const previousBannerUrl = bannerUrl;
+    let uploadedBannerPath: string | null = null;
     let savedBannerUrl = type === "article" && !removeBanner ? bannerUrl : null;
 
     if (type === "article" && bannerFile) {
@@ -116,6 +119,7 @@ export function Editor({
       savedBannerUrl = supabase.storage
         .from("posted_image")
         .getPublicUrl(upload.path).data.publicUrl;
+      uploadedBannerPath = upload.path;
     }
 
     const sourceForSlug = type === "article" ? title : body;
@@ -143,8 +147,22 @@ export function Editor({
 
     setSaving(false);
     if (result.error) {
+      if (uploadedBannerPath) {
+        await supabase.storage.from("posted_image").remove([uploadedBannerPath]);
+      }
       toast.error("Tulisan belum tersimpan. Periksa policy tabel posts.");
       return;
+    }
+
+    const previousBannerPath = getPostedImagePath(previousBannerUrl);
+    const nextBannerPath = getPostedImagePath(savedBannerUrl);
+    if (previousBannerPath && previousBannerPath !== nextBannerPath) {
+      const { error: removeError } = await supabase.storage
+        .from("posted_image")
+        .remove([previousBannerPath]);
+      if (removeError) {
+        toast.error("Tulisan tersimpan, tetapi banner lama belum terhapus dari Storage.");
+      }
     }
 
     setPostId(id);

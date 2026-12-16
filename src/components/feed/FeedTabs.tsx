@@ -18,12 +18,40 @@ const tabs: { value: FeedFilter; label: string }[] = [
 export function FeedTabs({
   posts,
   state,
+  hasMore: initialHasMore,
   viewer,
 }: FeedResult & { viewer: Viewer | null }) {
   const [filter, setFilter] = useState<FeedFilter>("all");
-  const filteredPosts = posts.filter(
+  const [allPosts, setAllPosts] = useState(posts);
+  const [hasMore, setHasMore] = useState(initialHasMore);
+  const [loadingMore, setLoadingMore] = useState(false);
+  const [loadError, setLoadError] = useState(false);
+  const filteredPosts = allPosts.filter(
     (post) => filter === "all" || post.type === filter,
   );
+
+  async function loadMore() {
+    if (loadingMore || !hasMore) return;
+    setLoadingMore(true);
+    setLoadError(false);
+    try {
+      const response = await fetch(`/api/posts?offset=${allPosts.length}`);
+      if (!response.ok) throw new Error("Feed request failed");
+      const result = (await response.json()) as {
+        posts: Post[];
+        hasMore: boolean;
+      };
+      setAllPosts((current) => {
+        const ids = new Set(current.map((post) => post.id));
+        return [...current, ...result.posts.filter((post) => !ids.has(post.id))];
+      });
+      setHasMore(result.hasMore);
+    } catch {
+      setLoadError(true);
+    } finally {
+      setLoadingMore(false);
+    }
+  }
 
   return (
     <>
@@ -71,7 +99,7 @@ export function FeedTabs({
               Muat ulang
             </Link>
           </div>
-        ) : posts.length === 0 ? (
+        ) : allPosts.length === 0 ? (
           <div className="px-4 py-12 text-center">
             <h2 className="font-serif text-xl font-semibold">Belum ada tulisan</h2>
             <p className="mt-2 text-sm text-[var(--muted)]">
@@ -91,6 +119,23 @@ export function FeedTabs({
             ),
           )
         )}
+        {state === "ready" && allPosts.length > 0 && hasMore ? (
+          <div className="flex flex-col items-center gap-2 px-4 py-6">
+            {loadError ? (
+              <p className="text-sm text-rose-700 dark:text-rose-300" role="alert">
+                Tulisan berikutnya belum bisa dimuat.
+              </p>
+            ) : null}
+            <button
+              className="min-h-11 rounded-full border border-[var(--line)] px-5 text-sm font-semibold transition-colors hover:bg-black/[0.03] disabled:opacity-60 dark:hover:bg-white/[0.05]"
+              disabled={loadingMore}
+              onClick={() => void loadMore()}
+              type="button"
+            >
+              {loadingMore ? "Memuat..." : loadError ? "Coba lagi" : "Muat tulisan lainnya"}
+            </button>
+          </div>
+        ) : null}
       </section>
     </>
   );

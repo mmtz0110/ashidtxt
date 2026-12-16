@@ -82,7 +82,7 @@ export default async function PostPage({ params }: PostPageProps) {
   }
   if (!post) notFound();
 
-  const [comments, actions] = await Promise.all([
+  const [commentsPage, actions] = await Promise.all([
     getPostComments(post.id),
     getPostActions(post.id, viewer?.id ?? null),
   ]);
@@ -113,7 +113,7 @@ export default async function PostPage({ params }: PostPageProps) {
             <PostActionBar menuOnly post={activePost} viewer={viewer} />
           </div>
         </nav>
-        <article>
+        <article id="reading-article">
           {post.banner_url ? (
             <div className="relative mb-6 aspect-[2/1] overflow-hidden rounded-2xl border border-[var(--line)] bg-black/[0.04]">
               <Image
@@ -149,9 +149,12 @@ export default async function PostPage({ params }: PostPageProps) {
           <PostActionBar post={activePost} showMenu={false} viewer={viewer} />
         </div>
         <CommentSection
-          comments={comments}
+          comments={commentsPage.comments}
           count={post.comment_count}
+          hasMore={commentsPage.hasMore}
+          key={`${post.id}-${post.comment_count}`}
           postId={post.id}
+          slug={post.slug}
           viewer={viewer}
         />
       </main>

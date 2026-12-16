@@ -24,7 +24,16 @@ export type QueryState = "ready" | "unconfigured" | "error";
 export interface FeedResult {
   posts: Post[];
   state: QueryState;
+  hasMore: boolean;
 }
+
+export interface CommentPage {
+  comments: Comment[];
+  hasMore: boolean;
+}
+
+export const FEED_PAGE_SIZE = 30;
+export const COMMENT_PAGE_SIZE = 20;
 
 export interface PostResult {
   post: Post | null;
@@ -90,21 +99,28 @@ async function hydratePosts(
   });
 }
 
-export async function getPublishedPosts(viewerId: string | null): Promise<FeedResult> {
+export async function getPublishedPosts(
+  viewerId: string | null,
+  offset = 0,
+): Promise<FeedResult> {
   const supabase = await createClient();
-  if (!supabase) return { posts: [], state: "unconfigured" };
+  if (!supabase) return { posts: [], state: "unconfigured", hasMore: false };
 
   const { data, error } = await supabase
     .from("posts")
     .select("*")
     .eq("status", "published")
     .order("created_at", { ascending: false })
-    .limit(30);
+    .range(offset, offset + FEED_PAGE_SIZE);
 
-  if (error) return { posts: [], state: "error" };
+  if (error) return { posts: [], state: "error", hasMore: false };
 
-  const posts = await hydratePosts((data ?? []) as PostRow[], viewerId);
-  return posts ? { posts, state: "ready" } : { posts: [], state: "error" };
+  const rows = (data ?? []) as PostRow[];
+  const hasMore = rows.length > FEED_PAGE_SIZE;
+  const posts = await hydratePosts(rows.slice(0, FEED_PAGE_SIZE), viewerId);
+  return posts
+    ? { posts, state: "ready", hasMore }
+    : { posts: [], state: "error", hasMore: false };
 }
 
 export const getPublishedPost = cache(
@@ -154,20 +170,24 @@ export async function getPostActions(postId: string, viewerId: string | null) {
   };
 }
 
-export async function getPostComments(postId: string): Promise<Comment[]> {
+export async function getPostComments(
+  postId: string,
+  offset = 0,
+): Promise<CommentPage> {
   const supabase = await createClient();
-  if (!supabase) return [];
+  if (!supabase) return { comments: [], hasMore: false };
 
   const { data, error } = await supabase
     .from("comments")
     .select("id, post_id, user_id, content, created_at")
     .eq("post_id", postId)
-    .order("created_at", { ascending: true })
-    .limit(100);
+    .order("created_at", { ascending: false })
+    .range(offset, offset + COMMENT_PAGE_SIZE);
 
-  if (error || !data?.length) return [];
+  if (error || !data?.length) return { comments: [], hasMore: false };
 
-  const comments = data as Omit<Comment, "author">[];
+  const hasMore = data.length > COMMENT_PAGE_SIZE;
+  const comments = data.slice(0, COMMENT_PAGE_SIZE) as Omit<Comment, "author">[];
   const userIds = [...new Set(comments.map((comment) => comment.user_id))];
   const { data: profiles } = await supabase
     .from("profiles")
@@ -177,10 +197,13 @@ export async function getPostComments(postId: string): Promise<Comment[]> {
     ((profiles ?? []) as Profile[]).map((profile) => [profile.id, profile]),
   );
 
-  return comments.map((comment) => ({
-    ...comment,
-    author: profileMap.get(comment.user_id) ?? null,
-  }));
+  return {
+    comments: comments.map((comment) => ({
+      ...comment,
+      author: profileMap.get(comment.user_id) ?? null,
+    })),
+    hasMore,
+  };
 }
 
 export async function getPostForEditor(postId: string): Promise<Post | null> {

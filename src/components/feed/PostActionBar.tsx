@@ -15,6 +15,7 @@ import {
 } from "lucide-react";
 import { toast } from "sonner";
 import { createClient } from "@/lib/supabase/client";
+import { getPostedImagePath } from "@/lib/supabase/storage-path";
 import type { Post, Viewer } from "@/lib/types";
 
 const reportReasons = [
@@ -156,7 +157,15 @@ export function PostActionBar({
       return;
     }
 
-    toast.success("Tulisan dihapus");
+    const bannerPath = getPostedImagePath(post.banner_url);
+    const { error: storageError } = bannerPath
+      ? await supabase.storage.from("posted_image").remove([bannerPath])
+      : { error: null };
+    if (storageError) {
+      toast.error("Tulisan dihapus, tetapi banner lama belum terhapus dari Storage.");
+    } else {
+      toast.success("Tulisan dihapus");
+    }
     router.refresh();
   }
 
@@ -178,7 +187,7 @@ export function PostActionBar({
           </button>
           <Link
             aria-label={`${post.comment_count} komentar`}
-            className="-m-1 flex min-h-11 items-center gap-1.5 rounded-full p-2 text-xs transition-colors hover:text-blue-600 active:scale-95"
+            className="-m-1 flex min-h-11 items-center gap-1.5 rounded-full p-2 text-xs transition-colors hover:text-blue-600 dark:hover:text-blue-400 active:scale-95"
             href={`/post/${post.slug}#comments`}
           >
             <MessageCircle aria-hidden="true" size={18} />

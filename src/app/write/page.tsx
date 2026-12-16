@@ -1,4 +1,4 @@
-import { redirect } from "next/navigation";
+import { notFound, redirect } from "next/navigation";
 import { Editor } from "@/components/editor/Editor";
 import { hasAdminRole } from "@/lib/access";
 import { getPostForEditor } from "@/lib/supabase/posts";
@@ -17,6 +17,7 @@ export default async function WritePage({
 
   const { edit } = await searchParams;
   const post = edit ? await getPostForEditor(edit) : null;
+  if (edit && !post) notFound();
 
   return <Editor post={post} viewer={viewer} />;
 }

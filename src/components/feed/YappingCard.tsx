@@ -1,4 +1,7 @@
+"use client";
+
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import { Avatar } from "@/components/Avatar";
 import { PostActionBar } from "@/components/feed/PostActionBar";
 import { MarkdownRenderer } from "@/components/post/MarkdownRenderer";
@@ -12,6 +15,7 @@ export function YappingCard({
   post: Post;
   viewer: Viewer | null;
 }) {
+  const router = useRouter();
   const authorName = post.author?.full_name ?? post.author?.username ?? "Penulis";
 
   return (
@@ -31,13 +35,21 @@ export function YappingCard({
         </div>
         <PostActionBar post={post} viewer={viewer} menuOnly />
       </div>
-      <Link
-        aria-label="Buka catatan"
-        className="group block rounded-sm text-[15px] leading-7 text-[var(--ink)] focus-visible:outline-offset-2"
-        href={`/post/${post.slug}`}
+      <div
+        className="group cursor-pointer rounded-sm text-[15px] leading-7 text-[var(--ink)]"
+        onClick={(event) => {
+          if ((event.target as HTMLElement).closest("a, button")) return;
+          router.push(`/post/${post.slug}`);
+        }}
       >
-        <MarkdownRenderer content={post.content} linksActive={false} />
-      </Link>
+        <MarkdownRenderer content={post.content} />
+        <Link
+          className="sr-only rounded-sm text-sm font-semibold text-[var(--accent)] focus:not-sr-only focus:inline-flex focus:min-h-11 focus:items-center focus:underline"
+          href={`/post/${post.slug}`}
+        >
+          Buka catatan lengkap
+        </Link>
+      </div>
       <PostActionBar post={post} showMenu={false} viewer={viewer} />
     </article>
   );
