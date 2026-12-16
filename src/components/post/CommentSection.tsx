@@ -134,7 +134,7 @@ export function CommentSection({
               query: { next: `/post/${slug}#comments` },
             }}
           >
-            Masuk dengan Google untuk berkomentar
+            Masuk untuk berkomentar
           </Link>
         </div>
       )}

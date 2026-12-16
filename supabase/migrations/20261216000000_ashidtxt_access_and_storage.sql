@@ -35,6 +35,10 @@ create trigger on_auth_user_created
   for each row execute procedure public.handle_new_user();
 
 drop policy if exists "Hanya admin/author yang bisa membuat post" on public.posts;
+drop policy if exists "Admins can create posts" on public.posts;
+drop policy if exists "Admins can read all posts" on public.posts;
+drop policy if exists "Admins can update posts" on public.posts;
+drop policy if exists "Admins can delete posts" on public.posts;
 create policy "Admins can create posts"
   on public.posts for insert to authenticated
   with check (
@@ -98,6 +102,9 @@ create table if not exists public.bookmarks (
 
 alter table public.bookmarks enable row level security;
 
+drop policy if exists "Users can read their bookmarks" on public.bookmarks;
+drop policy if exists "Users can add their bookmarks" on public.bookmarks;
+drop policy if exists "Users can remove their bookmarks" on public.bookmarks;
 create policy "Users can read their bookmarks"
   on public.bookmarks for select to authenticated
   using ((select auth.uid()) = user_id);
@@ -123,6 +130,9 @@ set public = true,
     file_size_limit = 6291456,
     allowed_mime_types = excluded.allowed_mime_types;
 
+drop policy if exists "Admins can upload posted images" on storage.objects;
+drop policy if exists "Admins can update posted images" on storage.objects;
+drop policy if exists "Admins can delete posted images" on storage.objects;
 create policy "Admins can upload posted images"
   on storage.objects for insert to authenticated
   with check (

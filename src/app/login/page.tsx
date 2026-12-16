@@ -1,5 +1,5 @@
 import { redirect } from "next/navigation";
-import { GoogleLoginButton } from "@/components/GoogleLoginButton";
+import { EmailAuthForm } from "@/components/EmailAuthForm";
 import { safeRedirectPath } from "@/lib/access";
 import { getViewer } from "@/lib/supabase/viewer";
 
@@ -26,7 +26,7 @@ export default async function LoginPage({
           Masuk untuk ikut berbincang.
         </h1>
         <p className="mt-3 text-sm leading-6 text-[var(--muted)]">
-          Satu langkah untuk menyukai tulisan dan meninggalkan komentar.
+          Masuk atau buat akun dengan alamat email.
         </p>
         {error ? (
           <p
@@ -34,10 +34,10 @@ export default async function LoginPage({
             className="mt-5 rounded-lg border border-rose-300 bg-rose-50 px-3 py-2 text-sm text-rose-900 dark:border-rose-900 dark:bg-rose-950/30 dark:text-rose-200"
             role="alert"
           >
-            Login belum berhasil. Periksa konfigurasi Google di Supabase, lalu coba lagi.
+            Autentikasi belum berhasil. Periksa email dan kata sandi, lalu coba lagi.
           </p>
         ) : null}
-        <GoogleLoginButton nextPath={nextPath} />
+        <EmailAuthForm nextPath={nextPath} />
       </section>
     </main>
   );
