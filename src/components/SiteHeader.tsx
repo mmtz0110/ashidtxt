@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useState } from "react";
-import { Bell, Menu, X } from "lucide-react";
+import { Bell, Feather, Menu, X } from "lucide-react";
 import { Avatar } from "@/components/Avatar";
 import { SignOutButton } from "@/components/SignOutButton";
 import { ThemeToggle } from "@/components/ThemeToggle";
@@ -73,11 +73,11 @@ export function SiteHeader({
             <Link className="flex min-h-12 items-center rounded-lg px-3 text-sm font-medium hover:bg-black/5 dark:hover:bg-white/10" href="/" onClick={() => setMenuOpen(false)}>Beranda</Link>
             {viewer ? (
               <>
-                <Link aria-label={unreadCount ? `Notifikasi, ${unreadCount} belum dibaca` : "Notifikasi"} className="flex min-h-12 items-center justify-between rounded-lg px-3 text-sm font-medium hover:bg-black/5 dark:hover:bg-white/10" href="/notifications" onClick={() => setMenuOpen(false)}><Bell aria-hidden="true" size={21} />{unreadCount > 0 ? <span className="rounded-full bg-[var(--accent)] px-2 py-0.5 text-xs font-bold text-white">{unreadCount > 99 ? "99+" : unreadCount}</span> : null}</Link>
-                <Link className="flex min-h-12 items-center gap-3 rounded-lg px-3 text-sm font-medium hover:bg-black/5 dark:hover:bg-white/10" href="/profile" onClick={() => setMenuOpen(false)}><Avatar imageUrl={viewer.avatarUrl} name={viewer.fullName} size={30} /> Profil</Link>
-                {hasPublishingRole(viewer.role) ? <Link className="flex min-h-12 items-center rounded-lg px-3 text-sm font-medium hover:bg-black/5 dark:hover:bg-white/10" href="/write" onClick={() => setMenuOpen(false)}>Tulis</Link> : null}
+                <Link aria-label={unreadCount ? `Notifikasi, ${unreadCount} belum dibaca` : "Notifikasi"} className="flex min-h-12 items-center justify-between rounded-lg px-3 text-sm font-medium hover:bg-black/5 dark:hover:bg-white/10" href="/notifications" onClick={() => setMenuOpen(false)}><span className="flex items-center gap-2">Notifikasi{unreadCount > 0 ? <span className="rounded-full bg-[var(--accent)] px-2 py-0.5 text-xs font-bold text-white">{unreadCount > 99 ? "99+" : unreadCount}</span> : null}</span><Bell aria-hidden="true" size={21} /></Link>
+                <Link className="flex min-h-12 items-center justify-between rounded-lg px-3 text-sm font-medium hover:bg-black/5 dark:hover:bg-white/10" href="/profile" onClick={() => setMenuOpen(false)}><span>Profil</span><Avatar imageUrl={viewer.avatarUrl} name={viewer.fullName} size={30} /></Link>
+                {hasPublishingRole(viewer.role) ? <Link className="flex min-h-12 items-center justify-between rounded-lg px-3 text-sm font-medium hover:bg-black/5 dark:hover:bg-white/10" href="/write" onClick={() => setMenuOpen(false)}><span>Tulis</span><Feather aria-hidden="true" size={20} /></Link> : null}
                 <div className="flex min-h-12 items-center justify-between rounded-lg px-3"><span className="text-sm font-medium">Tema</span><ThemeToggle /></div>
-                <div className="px-3 py-2"><SignOutButton onSignOut={() => setMenuOpen(false)} /></div>
+                <div className="flex min-h-12 items-center justify-between rounded-lg px-3"><span className="text-sm font-medium">Keluar</span><SignOutButton onSignOut={() => setMenuOpen(false)} /></div>
               </>
             ) : (
               <>
