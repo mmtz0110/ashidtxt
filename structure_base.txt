@@ -1,0 +1,29 @@
+src/
+├── app/
+│   ├── layout.tsx                 # Navbar minimalis + Toaster notifikasi
+│   ├── page.tsx                   # Beranda: Feed (Tab: Semua | Karya | Yapping)
+│   ├── login/
+│   │   └── page.tsx               # Halaman Login (Google OAuth / Magic Link)
+│   ├── write/
+│   │   └── page.tsx               # Editor tulisan (Proteksi: khusus role admin)
+│   ├── post/
+│   │   └── [slug]/
+│   │       └── page.tsx           # Halaman Baca Penuh + Dynamic Open Graph
+│   └── auth/
+│       └── callback/
+│           └── route.ts           # Handler callback Supabase Auth
+├── components/
+│   ├── feed/
+│   │   ├── FeedTabs.tsx           # Client: Filter Semua / Karya / Yapping
+│   │   ├── ArticleCard.tsx        # Kartu khusus Karya (Judul, Excerpt, Banner 2:1)
+│   │   ├── YappingCard.tsx        # Kartu khusus Yapping (Teks penuh ala Threads)
+│   │   └── PostActionBar.tsx      # Client: Tombol Like, Comment, Share Link, Menu '...'
+│   ├── post/
+│   │   ├── MarkdownRenderer.tsx   # Render isi tulisan dengan tipografi rapi
+│   │   └── CommentSection.tsx     # Daftar komentar + Form komentar (terkunci jika guest)
+│   └── ui/                        # Komponen shadcn/ui (Button, Dialog, DropdownMenu, Tabs)
+└── lib/
+    ├── supabase/
+    │   ├── client.ts              # Supabase client untuk browser
+    │   └── server.ts              # Supabase client untuk Server Components
+    └── utils.ts                   # Helper: hitung waktu baca, format tanggal relatif, slugify

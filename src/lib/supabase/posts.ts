@@ -1,0 +1,207 @@
+import "server-only";
+
+import { cache } from "react";
+import { createClient } from "./server";
+import type { Comment, Post, Profile } from "@/lib/types";
+
+type PostRow = Omit<
+  Post,
+  | "author"
+  | "like_count"
+  | "comment_count"
+  | "liked_by_viewer"
+  | "bookmarked_by_viewer"
+>;
+
+type EngagementRow = {
+  post_id: string;
+  like_count: number | string;
+  comment_count: number | string;
+};
+
+export type QueryState = "ready" | "unconfigured" | "error";
+
+export interface FeedResult {
+  posts: Post[];
+  state: QueryState;
+}
+
+export interface PostResult {
+  post: Post | null;
+  state: QueryState;
+}
+
+async function hydratePosts(
+  rows: PostRow[],
+  viewerId: string | null,
+): Promise<Post[] | null> {
+  if (rows.length === 0) return [];
+
+  const supabase = await createClient();
+  if (!supabase) return null;
+
+  const postIds = rows.map((post) => post.id);
+  const authorIds = [...new Set(rows.map((post) => post.author_id))];
+  const [profilesResult, countsResult, likesResult, bookmarksResult] =
+    await Promise.all([
+      supabase
+        .from("profiles")
+        .select("id, username, full_name, avatar_url, role, created_at")
+        .in("id", authorIds),
+      supabase
+        .from("post_engagement_counts")
+        .select("post_id, like_count, comment_count")
+        .in("post_id", postIds),
+      viewerId
+        ? supabase.from("likes").select("post_id").eq("user_id", viewerId).in("post_id", postIds)
+        : Promise.resolve({ data: [], error: null }),
+      viewerId
+        ? supabase.from("bookmarks").select("post_id").eq("user_id", viewerId).in("post_id", postIds)
+        : Promise.resolve({ data: [], error: null }),
+    ]);
+
+  if (profilesResult.error || countsResult.error || likesResult.error || bookmarksResult.error) {
+    return null;
+  }
+
+  const profiles = new Map(
+    ((profilesResult.data ?? []) as Profile[]).map((profile) => [profile.id, profile]),
+  );
+  const counts = new Map(
+    ((countsResult.data ?? []) as EngagementRow[]).map((row) => [row.post_id, row]),
+  );
+  const likedIds = new Set(
+    ((likesResult.data ?? []) as { post_id: string }[]).map((row) => row.post_id),
+  );
+  const bookmarkedIds = new Set(
+    ((bookmarksResult.data ?? []) as { post_id: string }[]).map((row) => row.post_id),
+  );
+
+  return rows.map((post) => {
+    const engagement = counts.get(post.id);
+    return {
+      ...post,
+      author: profiles.get(post.author_id) ?? null,
+      like_count: Number(engagement?.like_count ?? 0),
+      comment_count: Number(engagement?.comment_count ?? 0),
+      liked_by_viewer: likedIds.has(post.id),
+      bookmarked_by_viewer: bookmarkedIds.has(post.id),
+    };
+  });
+}
+
+export async function getPublishedPosts(viewerId: string | null): Promise<FeedResult> {
+  const supabase = await createClient();
+  if (!supabase) return { posts: [], state: "unconfigured" };
+
+  const { data, error } = await supabase
+    .from("posts")
+    .select("*")
+    .eq("status", "published")
+    .order("created_at", { ascending: false })
+    .limit(30);
+
+  if (error) return { posts: [], state: "error" };
+
+  const posts = await hydratePosts((data ?? []) as PostRow[], viewerId);
+  return posts ? { posts, state: "ready" } : { posts: [], state: "error" };
+}
+
+export const getPublishedPost = cache(
+  async (slug: string): Promise<PostResult> => {
+    const supabase = await createClient();
+    if (!supabase) return { post: null, state: "unconfigured" };
+
+    const { data, error } = await supabase
+      .from("posts")
+      .select("*")
+      .eq("slug", slug)
+      .eq("status", "published")
+      .maybeSingle();
+
+    if (error) return { post: null, state: "error" };
+    if (!data) return { post: null, state: "ready" };
+
+    const [post] = (await hydratePosts([data as PostRow], null)) ?? [];
+    return post ? { post, state: "ready" } : { post: null, state: "error" };
+  },
+);
+
+export async function getPostActions(postId: string, viewerId: string | null) {
+  const supabase = await createClient();
+  if (!supabase || !viewerId) {
+    return { liked: false, bookmarked: false };
+  }
+
+  const [likeResult, bookmarkResult] = await Promise.all([
+    supabase
+      .from("likes")
+      .select("post_id")
+      .eq("post_id", postId)
+      .eq("user_id", viewerId)
+      .maybeSingle(),
+    supabase
+      .from("bookmarks")
+      .select("post_id")
+      .eq("post_id", postId)
+      .eq("user_id", viewerId)
+      .maybeSingle(),
+  ]);
+
+  return {
+    liked: Boolean(likeResult.data),
+    bookmarked: Boolean(bookmarkResult.data),
+  };
+}
+
+export async function getPostComments(postId: string): Promise<Comment[]> {
+  const supabase = await createClient();
+  if (!supabase) return [];
+
+  const { data, error } = await supabase
+    .from("comments")
+    .select("id, post_id, user_id, content, created_at")
+    .eq("post_id", postId)
+    .order("created_at", { ascending: true })
+    .limit(100);
+
+  if (error || !data?.length) return [];
+
+  const comments = data as Omit<Comment, "author">[];
+  const userIds = [...new Set(comments.map((comment) => comment.user_id))];
+  const { data: profiles } = await supabase
+    .from("profiles")
+    .select("id, username, full_name, avatar_url, role, created_at")
+    .in("id", userIds);
+  const profileMap = new Map(
+    ((profiles ?? []) as Profile[]).map((profile) => [profile.id, profile]),
+  );
+
+  return comments.map((comment) => ({
+    ...comment,
+    author: profileMap.get(comment.user_id) ?? null,
+  }));
+}
+
+export async function getPostForEditor(postId: string): Promise<Post | null> {
+  const supabase = await createClient();
+  if (!supabase) return null;
+
+  const { data, error } = await supabase
+    .from("posts")
+    .select("*")
+    .eq("id", postId)
+    .maybeSingle();
+
+  if (error || !data) return null;
+
+  const row = data as PostRow;
+  return {
+    ...row,
+    author: null,
+    like_count: 0,
+    comment_count: 0,
+    liked_by_viewer: false,
+    bookmarked_by_viewer: false,
+  };
+}
