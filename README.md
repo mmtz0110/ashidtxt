@@ -1,56 +1,46 @@
 # ashidtxt
 
-Ruang baca dan menulis berbasis Next.js App Router, Supabase, dan Tailwind CSS.
+Ruang digital personal untuk menampung tulisan panjang, esai reflektif, dan catatan singkat dalam satu tempat yang tenang.
 
-## Menjalankan lokal
+**Kunjungi Situs:** [ashidtxt.my.id](https://ashidtxt.my.id)
 
-```bash
-npm install
-cp .env.example .env.local
-npm run dev
-```
+---
 
-Sebelum menjalankan aplikasi, ganti placeholder di `.env.local` dengan URL proyek dan publishable key Supabase milikmu. Jangan kirim atau commit `.env.local`. `NEXT_PUBLIC_SUPABASE_ANON_KEY` juga diterima untuk proyek yang masih memakai nama key lama. Jangan pernah menaruh service-role key di variabel `NEXT_PUBLIC_*`.
+## Tentang Website Ini
 
-```dotenv
-NEXT_PUBLIC_SITE_URL=http://localhost:3000
-NEXT_PUBLIC_SUPABASE_URL=https://<project-ref>.supabase.co
-NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY=<publishable-key>
-```
+Sebagian besar platform blog sering kali terasa terlalu kaku jika hanya ingin menulis satu paragraf pemikiran spontan. Sebaliknya, media sosial terasa terlalu bising dan cepat tenggelam untuk menampung esai panjang.
 
-Jika env Supabase belum tersedia, halaman publik menampilkan status belum terhubung, bukan konten contoh.
-Tema terang menjadi default; tombol tema menyimpan pilihan terang/gelap di browser.
+**ashidtxt** lahir untuk menjembatani keduanya. Website ini menggabungkan kemudahan menjelajah lini masa ala **Threads/X** di halaman beranda dengan kenyamanan ruang baca minimalis ala **Hashnode** saat membuka tulisan penuh.
 
-## Menyiapkan Supabase
+Di dalamnya, konten dibagi menjadi dua ritme utama:
+* **Deepshid:** Esai atau tulisan panjang yang dilengkapi judul, ringkasan, *banner* horizontal, serta estimasi waktu baca.
+* **Shidstory:** Catatan singkat tanpa beban judul maupun gambar wajib—langsung terbaca utuh di beranda untuk pemikiran atau cerita yang muncul seketika.
 
-1. Pastikan tabel dan policy dasar dari `structure_base.txt` sudah diterapkan.
-2. Jalankan `supabase/migrations/20261216000000_ashidtxt_access_and_storage.sql` melalui Supabase Dashboard > SQL Editor. Migrasi ini menambahkan profil otomatis untuk akun Auth, policy admin untuk post, aggregate jumlah like/komentar, tabel bookmark, dan bucket publik `posted_image` dengan upload admin saja. Migrasi aman dijalankan ulang jika percobaan sebelumnya berhenti karena policy sudah ada. URL gambar yang disimpan aplikasi berasal dari bucket ini; nama bucket harus persis `posted_image`.
-3. Pastikan provider Email aktif di Authentication > Sign In / Providers. Form aplikasi memakai email dan kata sandi; jika konfirmasi email aktif, pengguna menerima tautan verifikasi.
-4. Di Supabase Authentication > URL Configuration, tambahkan redirect URL `http://localhost:3000/auth/callback` dan `https://ashidtxt.my.id/auth/callback`. Keduanya dipakai untuk menyelesaikan konfirmasi email.
-5. Daftarkan akun pertama melalui menu **Daftar akun**. Setelah konfirmasi email (jika aktif), promosikan profil akun admin dari SQL Editor dengan email yang kamu kendalikan:
+Pengunjung bisa langsung membaca seluruh tulisan dan membagikan tautannya secara bebas tanpa perlu membuat akun. Login hanya diperlukan jika ingin ikut berinteraksi melalui *like*, komentar, atau menyimpan bacaan.
 
-```sql
-update public.profiles
-set role = 'admin'
-where id = (
-	select id from auth.users where email = 'admin@example.com'
-);
-```
+---
 
-Ganti alamat contoh dengan email akunmu. Role `admin` dipakai untuk membuka `/write`, mengelola post, dan mengunggah banner.
+## Teknologi yang Digunakan
 
-## Memeriksa koneksi
+Website ini dibangun di atas arsitektur web modern agar ringan diakses, cepat saat berpindah halaman, dan mendukung pratinjau tautan (*link preview*) otomatis saat dibagikan ke media sosial:
 
-Pastikan `.env.local` memuat URL proyek dan publishable key yang benar, lalu mulai ulang server development setelah mengubahnya. Beranda menampilkan status belum terhubung jika variabel belum diisi; jika variabel sudah ada tetapi tabel, view, atau policy belum siap, beranda menampilkan status gagal memuat. Upload banner hanya dapat dilakukan oleh profil dengan role `admin` dan dibatasi 6 MB untuk JPG, PNG, WebP, atau AVIF. Feed dan komentar dimuat bertahap saat tombol “Muat lainnya” ditekan.
+* **Framework:** [Next.js](https://nextjs.org/) (App Router, Server & Client Components)
+* **Styling & Komponen UI:** [Tailwind CSS](https://tailwindcss.com/), `@tailwindcss/typography`, & [shadcn/ui](https://ui.shadcn.com/)
+* **Database, Auth & Storage:** [Supabase](https://supabase.com/) (PostgreSQL, Row Level Security, Google OAuth, & Storage Bucket)
+* **Hosting & Deployment:** [Vercel](https://vercel.com/)
 
-## Perintah
+---
 
-```bash
-npm test
-npm run lint
-npm run typecheck
-npm run build
-npm start
-```
+## Status Pengembangan & Pembaruan
 
-Share card artikel memakai judul, excerpt, dan URL banner dari post. Untuk URL produksi, set `NEXT_PUBLIC_SITE_URL=https://ashidtxt.my.id` pada environment deployment.
+Website ini sudah dapat digunakan dan diakses secara publik, namun **masih dalam tahap pengembangan aktif dan akan terus mendapatkan pembaruan secara berkala**.
+
+Beberapa hal yang direncanakan untuk pembaruan selanjutnya meliputi:
+* Penyempurnaan pengalaman membaca dan navigasi profil pengguna.
+* Fitur pencarian tulisan berdasarkan kata kunci dan tag topik.
+* Dukungan komentar berbalas (*nested replies*) serta pengelolaan daftar bacaan tersimpan (*bookmarks*).
+* Penambahan fitur-fitur kecil lainnya seiring bertambahnya tulisan dan kebutuhan di dalamnya.
+
+---
+
+Dibuat dan dikelola oleh **Agnaya Mumtazul Wafir** (`@mumz`).
