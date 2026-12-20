@@ -1,6 +1,6 @@
 import type { Post } from "@/lib/types";
 
-function getEmbedUrl(post: Post) {
+export function getStoryMusicEmbedUrl(post: Post) {
   if (!post.music_url || !post.music_provider) return null;
 
   try {
@@ -8,7 +8,7 @@ function getEmbedUrl(post: Post) {
     if (post.music_provider === "spotify" && ["open.spotify.com", "spotify.com"].includes(url.hostname)) {
       const match = url.pathname.match(/^\/(track|album|playlist|episode|show)\/([a-zA-Z0-9]+)\/?$/);
       if (!match) return null;
-      return `https://open.spotify.com/embed/${match[1]}/${match[2]}?utm_source=generator`;
+      return `https://open.spotify.com/embed/${match[1]}/${match[2]}?utm_source=generator&autoplay=1`;
     }
     if (post.music_provider === "youtube" && ["youtube.com", "www.youtube.com", "m.youtube.com", "youtu.be", "www.youtube-nocookie.com"].includes(url.hostname)) {
       const videoId = url.hostname === "youtu.be"
@@ -26,7 +26,7 @@ function getEmbedUrl(post: Post) {
 }
 
 export function StoryMusicPlayer({ post }: { post: Post }) {
-  const embedUrl = getEmbedUrl(post);
+  const embedUrl = getStoryMusicEmbedUrl(post);
   if (!embedUrl) return null;
 
   return (

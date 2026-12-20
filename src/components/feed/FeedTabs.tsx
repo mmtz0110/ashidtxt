@@ -5,6 +5,7 @@ import Link from "next/link";
 import { useWindowVirtualizer } from "@tanstack/react-virtual";
 import { ArticleCard } from "@/components/feed/ArticleCard";
 import { YappingCard } from "@/components/feed/YappingCard";
+import { FeedStoryMusicDock } from "@/components/feed/FeedStoryMusicDock";
 import type { FeedResult } from "@/lib/supabase/posts";
 import type { Post, Viewer } from "@/lib/types";
 
@@ -23,6 +24,7 @@ export function FeedTabs({
   viewer,
 }: FeedResult & { viewer: Viewer | null }) {
   const [filter, setFilter] = useState<FeedFilter>("all");
+  const [playingPost, setPlayingPost] = useState<Post | null>(null);
   const [allPosts, setAllPosts] = useState(posts);
   const [hasMore, setHasMore] = useState(initialHasMore);
   const [loadingMore, setLoadingMore] = useState(false);
@@ -152,7 +154,7 @@ export function FeedTabs({
                   {post ? post.type === "article" ? (
                     <ArticleCard post={post} viewer={viewer} />
                   ) : (
-                    <YappingCard post={post} viewer={viewer} />
+                    <YappingCard onPlayMusic={setPlayingPost} post={post} viewer={viewer} />
                   ) : (
                     <div className="flex flex-col items-center gap-2 px-4 py-6">
                       {loadError ? <p className="text-sm text-rose-700 dark:text-rose-300" role="alert">Tulisan berikutnya belum bisa dimuat.</p> : null}
@@ -167,6 +169,7 @@ export function FeedTabs({
           </div>
         )}
       </section>
+      {playingPost ? <FeedStoryMusicDock onClose={() => setPlayingPost(null)} post={playingPost} /> : null}
     </>
   );
 }

@@ -4,7 +4,7 @@ import { memo } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import Image from "next/image";
-import { Music2 } from "lucide-react";
+import { Music2, Play } from "lucide-react";
 import { Avatar } from "@/components/Avatar";
 import { PostActionBar } from "@/components/feed/PostActionBar";
 import { MarkdownRenderer } from "@/components/post/MarkdownRenderer";
@@ -14,9 +14,11 @@ import type { Post, Viewer } from "@/lib/types";
 export const YappingCard = memo(function YappingCard({
   post,
   viewer,
+  onPlayMusic,
 }: {
   post: Post;
   viewer: Viewer | null;
+  onPlayMusic?: (post: Post) => void;
 }) {
   const router = useRouter();
   const authorName = post.author?.full_name ?? post.author?.username ?? "Penulis";
@@ -51,7 +53,18 @@ export const YappingCard = memo(function YappingCard({
           router.push(`/post/${post.slug}`);
         }}
       >
-        {post.music_url ? (
+        {post.music_url && onPlayMusic ? (
+          <button
+            aria-label={`Putar ${post.music_title || "lagu Shidstory"}`}
+            className="mb-3 inline-flex max-w-full items-center gap-2 rounded-full border border-[var(--line)] bg-[var(--surface)] px-3 py-1.5 text-xs font-semibold leading-5 text-[var(--muted)] hover:text-[var(--ink)]"
+            onClick={() => onPlayMusic?.(post)}
+            type="button"
+          >
+            <Play aria-hidden="true" className="shrink-0 text-[var(--accent)]" size={14} />
+            <Music2 aria-hidden="true" className="shrink-0 text-[var(--accent)]" size={15} />
+            <span className="truncate">Putar · {post.music_title || `Lagu ${post.music_provider === "spotify" ? "Spotify" : "YouTube"}`}</span>
+          </button>
+        ) : post.music_url ? (
           <span className="mb-3 inline-flex max-w-full items-center gap-2 rounded-full border border-[var(--line)] bg-[var(--surface)] px-3 py-1.5 text-xs font-semibold leading-5 text-[var(--muted)]">
             <Music2 aria-hidden="true" className="shrink-0 text-[var(--accent)]" size={15} />
             <span className="truncate">{post.music_title || `Ada lagu · ${post.music_provider === "spotify" ? "Spotify" : "YouTube"}`}</span>
