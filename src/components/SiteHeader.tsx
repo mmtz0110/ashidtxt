@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useState } from "react";
-import { Bell, Feather, Menu, Smartphone, X } from "lucide-react";
+import { Bell, Feather, Menu, X } from "lucide-react";
 import { Avatar } from "@/components/Avatar";
 import { SignOutButton } from "@/components/SignOutButton";
 import { ThemeToggle } from "@/components/ThemeToggle";
@@ -37,16 +37,6 @@ export function SiteHeader({
         </Link>
         <div className="flex items-center gap-2">
           <div className="hidden items-center gap-1 md:flex">
-            <a
-              aria-label="Unduh aplikasi Android"
-              className="mr-1 inline-flex min-h-10 items-center gap-2 rounded-full bg-[var(--accent)] px-3 text-xs font-semibold text-white transition-opacity hover:opacity-85"
-              download="ashidtxt.apk"
-              href="https://github.com/mmtz0110/ashidtxt/releases/download/android-latest/ashidtxt.apk"
-              title="Unduh aplikasi Android"
-            >
-              <Smartphone aria-hidden="true" size={17} />
-              <span>Unduh Android</span>
-            </a>
             {viewer ? (
               <>
                 <button aria-expanded={notificationOpen} aria-controls="notification-popover" aria-label={unreadCount ? `Notifikasi, ${unreadCount} belum dibaca` : "Notifikasi"} className="relative grid size-11 place-items-center rounded-full text-[var(--muted)] hover:bg-black/5 hover:text-[var(--ink)] dark:hover:bg-white/10" onClick={() => setNotificationOpen((open) => !open)} type="button">
